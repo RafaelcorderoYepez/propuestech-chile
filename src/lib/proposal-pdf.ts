@@ -226,14 +226,26 @@ export async function downloadProposalPdf(s: SubmissionData): Promise<Blob> {
   const html2pdf = (await import("html2pdf.js")).default;
   const html = proposalPdfHtml(s);
 
-  const container = document.createElement("div");
-  container.innerHTML = html;
-  const node = container.querySelector(".page") as HTMLElement;
-  document.body.appendChild(container);
-  container.style.position = "fixed";
-  container.style.left = "-10000px";
-  container.style.top = "0";
+  // Render inside an isolated iframe so global Tailwind oklch color tokens
+  // from the host page do not leak into html2canvas (which cannot parse oklch).
+  const iframe = document.createElement("iframe");
+  iframe.style.position = "fixed";
+  iframe.style.left = "-10000px";
+  iframe.style.top = "0";
+  iframe.style.width = "220mm";
+  iframe.style.height = "310mm";
+  iframe.style.border = "0";
+  document.body.appendChild(iframe);
 
+  const doc = iframe.contentDocument!;
+  doc.open();
+  doc.write(html);
+  doc.close();
+
+  // Give the iframe a tick to lay out
+  await new Promise((r) => setTimeout(r, 50));
+
+  const node = doc.querySelector(".page") as HTMLElement;
   const safeName = s.firm_name.replace(/[^\w\-]+/g, "_");
   const filename = `Propuesta_${safeName}.pdf`;
 
@@ -246,13 +258,12 @@ export async function downloadProposalPdf(s: SubmissionData): Promise<Blob> {
         image: { type: "jpeg", quality: 0.98 },
         html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-        
       });
     await worker.save();
     const blob: Blob = await worker.outputPdf("blob");
     return blob;
   } finally {
-    container.remove();
+    iframe.remove();
   }
 }
 
