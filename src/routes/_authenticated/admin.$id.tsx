@@ -56,9 +56,9 @@ function SubmissionDetail() {
 
   useEffect(() => {
     if (raw) {
-      setAdj({ ...DEFAULT_ADJUSTMENTS, ...(raw.adjustments || {}) });
-      setNotes(raw.admin_notes || "");
-      setTerms(raw.payment_terms || "50% pie, 50% contra entrega");
+      setAdj({ ...DEFAULT_ADJUSTMENTS, ...((raw as any).adjustments || {}) });
+      setNotes((raw as any).admin_notes || "");
+      setTerms((raw as any).payment_terms || "50% pie, 50% contra entrega");
     }
   }, [raw]);
 
