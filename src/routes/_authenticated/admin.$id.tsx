@@ -16,14 +16,13 @@ import { Slider } from "@/components/ui/slider";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
-import { ArrowLeft, Copy, Send, Save } from "lucide-react";
+import { ArrowLeft, Copy, Send, Save, FileDown } from "lucide-react";
 import {
   computePricing,
   fmtUF,
   generatePRD,
   generateAutomationBlueprint,
   generateCommercialProposal,
-  proposalHtml,
   DEFAULT_ADJUSTMENTS,
   type Adjustments,
   type SubmissionData,
@@ -31,6 +30,7 @@ import {
   BOTTLENECK_LABELS,
   FEATURE_LABELS,
 } from "@/lib/proposal";
+import { downloadProposalPdf } from "@/lib/proposal-pdf";
 
 export const Route = createFileRoute("/_authenticated/admin/$id")({
   head: () => ({ meta: [{ title: "Revisar Diagnóstico" }, { name: "robots", content: "noindex" }] }),
@@ -101,23 +101,27 @@ function SubmissionDetail() {
     setSaving(true);
     try {
       await update({ data: { id, adjustments: adj, admin_notes: notes, payment_terms: terms } });
+
+      // Generate & download the polished PDF proposal
+      toast.info("Generando PDF...");
+      await downloadProposalPdf(submission);
+
       await markSent({ data: { id } });
 
-      // Open pre-filled email client (mailto) with the proposal body
+      // Open pre-filled email with instructions to attach the just-downloaded PDF
       const subject = `Propuesta Comercial — ${submission.firm_name}`;
-      const bodyText = proposal + "\n\n---\nUna llamada de cierre puede coordinarse respondiendo a este correo.";
+      const bodyText =
+        `Estimado/a ${submission.contact_name},\n\n` +
+        `Adjuntamos la propuesta comercial personalizada para ${submission.firm_name} en formato PDF.\n\n` +
+        `Total proyecto: ${fmtUF(pricing.total)}\n` +
+        `Retainer mensual: ${fmtUF(pricing.retainer)} / mes\n\n` +
+        `Quedamos atentos para coordinar una llamada de cierre y resolver cualquier duda.\n\n` +
+        `Saludos cordiales,\nConsultoría de Tecnología para Contadores\n\n` +
+        `— Adjunte el archivo Propuesta_${submission.firm_name.replace(/[^\w\-]+/g, "_")}.pdf que acaba de descargarse.`;
       const mailto = `mailto:${encodeURIComponent(submission.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText)}`;
-
-      // Also open the rich HTML preview in a new window for copy/print
-      const html = proposalHtml(submission);
-      const w = window.open("", "_blank");
-      if (w) {
-        w.document.write(html);
-        w.document.close();
-      }
       window.location.href = mailto;
 
-      toast.success("Propuesta marcada como enviada");
+      toast.success("PDF descargado. Adjúntelo en el email que acaba de abrirse.");
       qc.invalidateQueries({ queryKey: ["submission", id] });
       qc.invalidateQueries({ queryKey: ["submissions"] });
     } catch (e: any) {
@@ -144,6 +148,17 @@ function SubmissionDetail() {
           <div className="flex gap-2 shrink-0">
             <Button variant="outline" size="sm" onClick={saveDraft} disabled={saving}>
               <Save className="w-4 h-4 mr-2" /> Guardar
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                try { await downloadProposalPdf(submission); toast.success("PDF descargado"); }
+                catch (e: any) { toast.error(e?.message || "Error generando PDF"); }
+              }}
+              disabled={saving}
+            >
+              <FileDown className="w-4 h-4 mr-2" /> Descargar PDF
             </Button>
             <Button size="sm" onClick={approveAndSend} disabled={saving} className="bg-primary">
               <Send className="w-4 h-4 mr-2" /> Aprobar y Enviar Propuesta por Email
