@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { getSubmission, updateSubmission, markProposalSent } from "@/lib/submissions.functions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -276,7 +277,7 @@ function MarkdownPanel({ content }: { content: string }) {
         <Copy className="w-3.5 h-3.5 mr-1.5" /> Copiar MD
       </Button>
       <div className="p-6 pt-14 markdown-body text-sm">
-        <ReactMarkdown>{content}</ReactMarkdown>
+        <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
       </div>
     </div>
   );
