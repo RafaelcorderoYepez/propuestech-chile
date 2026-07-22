@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { getSubmission, updateSubmission, markProposalSent } from "@/lib/submissions.functions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
