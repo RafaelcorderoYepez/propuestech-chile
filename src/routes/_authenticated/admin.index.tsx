@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { LogOut, Sparkles, Users, Mail, CheckCircle2 } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 
-export const Route = createFileRoute("/_authenticated/admin")({
+export const Route = createFileRoute("/_authenticated/admin/")({
   head: () => ({ meta: [{ title: "Panel Consultor" }, { name: "robots", content: "noindex" }] }),
   component: AdminList,
 });
