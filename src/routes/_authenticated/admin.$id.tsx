@@ -16,7 +16,7 @@ import { Slider } from "@/components/ui/slider";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
-import { ArrowLeft, Copy, Send, Save } from "lucide-react";
+import { ArrowLeft, Copy, Send, Save, FileDown } from "lucide-react";
 import {
   computePricing,
   fmtUF,
