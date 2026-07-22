@@ -23,7 +23,6 @@ import {
   generatePRD,
   generateAutomationBlueprint,
   generateCommercialProposal,
-  proposalHtml,
   DEFAULT_ADJUSTMENTS,
   type Adjustments,
   type SubmissionData,
@@ -31,6 +30,7 @@ import {
   BOTTLENECK_LABELS,
   FEATURE_LABELS,
 } from "@/lib/proposal";
+import { downloadProposalPdf } from "@/lib/proposal-pdf";
 
 export const Route = createFileRoute("/_authenticated/admin/$id")({
   head: () => ({ meta: [{ title: "Revisar Diagnóstico" }, { name: "robots", content: "noindex" }] }),
