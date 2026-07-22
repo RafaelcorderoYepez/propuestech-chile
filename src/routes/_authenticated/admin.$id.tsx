@@ -149,6 +149,17 @@ function SubmissionDetail() {
             <Button variant="outline" size="sm" onClick={saveDraft} disabled={saving}>
               <Save className="w-4 h-4 mr-2" /> Guardar
             </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                try { await downloadProposalPdf(submission); toast.success("PDF descargado"); }
+                catch (e: any) { toast.error(e?.message || "Error generando PDF"); }
+              }}
+              disabled={saving}
+            >
+              <FileDown className="w-4 h-4 mr-2" /> Descargar PDF
+            </Button>
             <Button size="sm" onClick={approveAndSend} disabled={saving} className="bg-primary">
               <Send className="w-4 h-4 mr-2" /> Aprobar y Enviar Propuesta por Email
             </Button>
