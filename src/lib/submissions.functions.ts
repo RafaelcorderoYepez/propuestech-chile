@@ -82,7 +82,7 @@ export const updateSubmission = createServerFn({ method: "POST" })
   }) => d)
   .handler(async ({ context, data }) => {
     await assertAdmin(context);
-    const patch: Record<string, unknown> = {};
+    const patch: any = {};
     if (data.adjustments !== undefined) patch.adjustments = data.adjustments;
     if (data.admin_notes !== undefined) patch.admin_notes = data.admin_notes;
     if (data.payment_terms !== undefined) patch.payment_terms = data.payment_terms;
