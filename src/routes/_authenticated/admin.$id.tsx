@@ -65,7 +65,7 @@ function SubmissionDetail() {
   const submission: SubmissionData | null = useMemo(() => {
     if (!raw) return null;
     return {
-      ...raw,
+      ...(raw as any),
       adjustments: adj,
       admin_notes: notes,
       payment_terms: terms,
