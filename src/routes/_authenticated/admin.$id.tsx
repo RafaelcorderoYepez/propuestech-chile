@@ -101,23 +101,27 @@ function SubmissionDetail() {
     setSaving(true);
     try {
       await update({ data: { id, adjustments: adj, admin_notes: notes, payment_terms: terms } });
+
+      // Generate & download the polished PDF proposal
+      toast.info("Generando PDF...");
+      await downloadProposalPdf(submission);
+
       await markSent({ data: { id } });
 
-      // Open pre-filled email client (mailto) with the proposal body
+      // Open pre-filled email with instructions to attach the just-downloaded PDF
       const subject = `Propuesta Comercial — ${submission.firm_name}`;
-      const bodyText = proposal + "\n\n---\nUna llamada de cierre puede coordinarse respondiendo a este correo.";
+      const bodyText =
+        `Estimado/a ${submission.contact_name},\n\n` +
+        `Adjuntamos la propuesta comercial personalizada para ${submission.firm_name} en formato PDF.\n\n` +
+        `Total proyecto: ${fmtUF(pricing.total)}\n` +
+        `Retainer mensual: ${fmtUF(pricing.retainer)} / mes\n\n` +
+        `Quedamos atentos para coordinar una llamada de cierre y resolver cualquier duda.\n\n` +
+        `Saludos cordiales,\nConsultoría de Tecnología para Contadores\n\n` +
+        `— Adjunte el archivo Propuesta_${submission.firm_name.replace(/[^\w\-]+/g, "_")}.pdf que acaba de descargarse.`;
       const mailto = `mailto:${encodeURIComponent(submission.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText)}`;
-
-      // Also open the rich HTML preview in a new window for copy/print
-      const html = proposalHtml(submission);
-      const w = window.open("", "_blank");
-      if (w) {
-        w.document.write(html);
-        w.document.close();
-      }
       window.location.href = mailto;
 
-      toast.success("Propuesta marcada como enviada");
+      toast.success("PDF descargado. Adjúntelo en el email que acaba de abrirse.");
       qc.invalidateQueries({ queryKey: ["submission", id] });
       qc.invalidateQueries({ queryKey: ["submissions"] });
     } catch (e: any) {
