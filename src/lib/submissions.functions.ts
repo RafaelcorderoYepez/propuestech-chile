@@ -4,14 +4,32 @@ import { z } from "zod";
 import type { Adjustments, Bottlenecks, Features, Knowledge } from "./proposal";
 
 const submitSchema = z.object({
+  // 1.1 Contact
   contact_name: z.string().trim().min(1).max(120),
-  firm_name: z.string().trim().min(1).max(160),
   email: z.string().trim().email().max(200),
   phone: z.string().trim().max(40).optional().nullable(),
+
+  // 1.2 Business
+  firm_name: z.string().trim().min(1).max(160),
+  office_address: z.string().trim().max(300).optional().nullable(),
+  business_phone: z.string().trim().max(40).optional().nullable(),
+  business_hours: z.string().trim().max(200).optional().nullable(),
+  audience: z.array(z.string().max(60)).default([]),
+  audience_other: z.string().trim().max(300).optional().nullable(),
   target_audience: z.string().trim().max(300).optional().nullable(),
+
+  // 1.3 Website
+  has_domain: z.boolean().optional().nullable(),
+  domain_name: z.string().trim().max(200).optional().nullable(),
+  email_accounts: z.string().trim().max(500).optional().nullable(),
+
+  // Steps 2-4
   knowledge: z.record(z.string(), z.boolean()).default({}),
+  knowledge_other: z.string().trim().max(600).optional().nullable(),
   bottlenecks: z.record(z.string(), z.boolean()).default({}),
+  bottlenecks_other: z.string().trim().max(600).optional().nullable(),
   features: z.record(z.string(), z.boolean()).default({}),
+  features_other: z.string().trim().max(600).optional().nullable(),
 });
 
 export const submitClientForm = createServerFn({ method: "POST" })
@@ -26,9 +44,20 @@ export const submitClientForm = createServerFn({ method: "POST" })
         email: data.email,
         phone: data.phone ?? null,
         target_audience: data.target_audience ?? null,
+        office_address: data.office_address ?? null,
+        business_phone: data.business_phone ?? null,
+        business_hours: data.business_hours ?? null,
+        audience: data.audience ?? [],
+        audience_other: data.audience_other ?? null,
+        has_domain: data.has_domain ?? null,
+        domain_name: data.domain_name ?? null,
+        email_accounts: data.email_accounts ?? null,
         knowledge: data.knowledge as Knowledge,
+        knowledge_other: data.knowledge_other ?? null,
         bottlenecks: data.bottlenecks as Bottlenecks,
+        bottlenecks_other: data.bottlenecks_other ?? null,
         features: data.features as Features,
+        features_other: data.features_other ?? null,
       })
       .select("id")
       .single();
