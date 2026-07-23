@@ -35,14 +35,26 @@ export type SubmissionData = {
   email: string;
   phone: string | null;
   target_audience: string | null;
+  office_address?: string | null;
+  business_phone?: string | null;
+  business_hours?: string | null;
+  audience?: string[] | null;
+  audience_other?: string | null;
+  has_domain?: boolean | null;
+  domain_name?: string | null;
+  email_accounts?: string | null;
   knowledge: Knowledge;
+  knowledge_other?: string | null;
   bottlenecks: Bottlenecks;
+  bottlenecks_other?: string | null;
   features: Features;
+  features_other?: string | null;
   adjustments: Adjustments;
   admin_notes: string | null;
   payment_terms: string | null;
   status: string;
 };
+
 
 export type Adjustments = {
   base?: number; // default 25
@@ -176,11 +188,16 @@ export function generatePRD(s: SubmissionData): string {
 - **Contacto:** ${s.contact_name}
 - **Firma:** ${s.firm_name}
 - **Email:** ${s.email}
-- **Teléfono:** ${s.phone || "—"}
-- **Público objetivo en Chile:** ${s.target_audience || "—"}
+- **Teléfono contacto:** ${s.phone || "—"}
+
+## Perfil de Marca y Negocio
+- **Dirección de oficina:** ${s.office_address || "—"}
+- **Teléfono empresa:** ${s.business_phone || "—"}
+- **Horario de atención:** ${s.business_hours || "—"}
+- **Público objetivo:** ${formatAudience(s)}
 
 ## Objetivo del Sitio
-Construir un sitio web profesional y de alta conversión para **${s.firm_name}**, orientado a captar y atender a **${s.target_audience || "PYMEs chilenas"}**, comunicando la especialización tributaria/contable del estudio y facilitando el contacto y auto-servicio de clientes.
+Construir un sitio web profesional y de alta conversión para **${s.firm_name}**, orientado a captar y atender al público objetivo declarado, comunicando la especialización tributaria/contable del estudio y facilitando el contacto y auto-servicio de clientes.
 
 ## Alcance Funcional
 ### Páginas Core
@@ -192,8 +209,11 @@ Construir un sitio web profesional y de alta conversión para **${s.firm_name}**
 
 ### Módulos Solicitados
 ${selectedFeatures}
-
-## Requerimientos Técnicos
+${s.features_other ? `\n### Requerimientos Adicionales (Otros)\n${s.features_other}\n` : ""}
+## Infraestructura Técnica
+- **Dominio registrado:** ${s.has_domain === true ? "Sí" : s.has_domain === false ? "No — a gestionar" : "—"}
+- **Nombre de dominio:** ${s.domain_name || "—"}
+- **Cuentas de correo corporativo (actuales / requeridas):** ${s.email_accounts || "—"}
 - Stack: React + Vite + Tailwind
 - Hosting SSR con SEO optimizado
 - Cumplimiento Ley 19.628 (protección de datos)
@@ -207,6 +227,16 @@ ${selectedFeatures}
 - Puntuación Lighthouse > 90 en Performance/SEO
 `;
 }
+
+function formatAudience(s: SubmissionData): string {
+  const list = (s.audience || []).filter((a) => a && a !== "Otros");
+  const parts: string[] = [];
+  if (list.length) parts.push(list.join(", "));
+  if (s.audience_other) parts.push(`Otros: ${s.audience_other}`);
+  if (s.target_audience) parts.push(s.target_audience);
+  return parts.join(" · ") || "—";
+}
+
 
 export function generateAutomationBlueprint(s: SubmissionData): string {
   const bots = (Object.keys(BOTTLENECK_LABELS) as (keyof Bottlenecks)[])
@@ -227,9 +257,10 @@ export function generateAutomationBlueprint(s: SubmissionData): string {
 
 ## Diagnóstico
 El estudio **${s.firm_name}** presenta ${bots.length} cuellos de botella operacionales identificados. Su equipo domina ${knowledge.length} especialidades técnicas (${knowledge.map(k => KNOWLEDGE_LABELS[k]).join(", ") || "por definir"}).
-
+${s.knowledge_other ? `\n**Especialidades adicionales (Otros):** ${s.knowledge_other}\n` : ""}
 ## Automatizaciones Recomendadas
 ${blocks || "_No se identificaron cuellos de botella para automatizar._"}
+${s.bottlenecks_other ? `\n### Otros cuellos de botella declarados\n${s.bottlenecks_other}\n` : ""}
 
 ## Arquitectura Objetivo
 \`\`\`
@@ -267,7 +298,8 @@ export function generateCommercialProposal(s: SubmissionData): string {
   return `# 3. Propuesta Comercial — ${s.firm_name}
 
 **Fecha:** ${today}
-**Para:** ${s.contact_name} — ${s.firm_name}
+**Preparado para:** ${s.contact_name} — ${s.firm_name}
+**Email:** ${s.email}  ·  **Teléfono:** ${s.phone || "—"}
 **De:** Consultoría de Tecnología para Contadores
 
 ---
