@@ -223,48 +223,155 @@ export function proposalPdfHtml(s: SubmissionData): string {
 }
 
 export async function downloadProposalPdf(s: SubmissionData): Promise<Blob> {
-  const html2pdf = (await import("html2pdf.js")).default;
-  const html = proposalPdfHtml(s);
+  // Draw the document directly with jsPDF. Unlike html2canvas, this path does
+  // not inspect the application's CSS and therefore never parses oklch colors.
+  const { jsPDF } = await import("jspdf");
+  const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+  const pricing = computePricing(s);
+  const pageWidth = 210;
+  const pageHeight = 297;
+  const left = 16;
+  const right = 194;
+  const contentWidth = right - left;
+  let y = 18;
 
-  // Render inside an isolated iframe so global Tailwind oklch color tokens
-  // from the host page do not leak into html2canvas (which cannot parse oklch).
-  const iframe = document.createElement("iframe");
-  iframe.style.position = "fixed";
-  iframe.style.left = "-10000px";
-  iframe.style.top = "0";
-  iframe.style.width = "220mm";
-  iframe.style.height = "310mm";
-  iframe.style.border = "0";
-  document.body.appendChild(iframe);
+  const ensureSpace = (height: number) => {
+    if (y + height <= pageHeight - 18) return;
+    doc.addPage();
+    y = 18;
+  };
 
-  const doc = iframe.contentDocument!;
-  doc.open();
-  doc.write(html);
-  doc.close();
+  const text = (value: string, options?: { bold?: boolean; size?: number; color?: [number, number, number] }) => {
+    const size = options?.size ?? 10;
+    doc.setFont("helvetica", options?.bold ? "bold" : "normal");
+    doc.setFontSize(size);
+    doc.setTextColor(...(options?.color ?? [26, 35, 50]));
+    const lines = doc.splitTextToSize(value || "-", contentWidth) as string[];
+    const height = Math.max(5, lines.length * size * 0.42);
+    ensureSpace(height);
+    doc.text(lines, left, y);
+    y += height;
+  };
 
-  // Give the iframe a tick to lay out
-  await new Promise((r) => setTimeout(r, 50));
+  const section = (title: string) => {
+    ensureSpace(13);
+    y += 5;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.setTextColor(30, 58, 95);
+    doc.text(title.toUpperCase(), left, y);
+    y += 2.5;
+    doc.setDrawColor(226, 232, 240);
+    doc.line(left, y, right, y);
+    y += 6;
+  };
 
-  const node = doc.querySelector(".page") as HTMLElement;
+  const selected = (labels: Record<string, string>, state?: Record<string, boolean>) =>
+    Object.entries(labels).filter(([key]) => state?.[key]).map(([, label]) => label).join(", ") || "-";
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(107, 122, 144);
+  doc.text("CONSULTORIA DE TECNOLOGIA PARA CONTADORES", left, y);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(20);
+  doc.setTextColor(30, 58, 95);
+  doc.text("Propuesta Comercial", left, y + 9);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(107, 122, 144);
+  doc.text(new Date().toLocaleDateString("es-CL"), right, y, { align: "right" });
+  doc.text(`Ref: ${s.id.slice(0, 8).toUpperCase()}`, right, y + 5, { align: "right" });
+  y += 17;
+  doc.setDrawColor(30, 58, 95);
+  doc.setLineWidth(0.8);
+  doc.line(left, y, right, y);
+  y += 4;
+
+  section("Cliente");
+  text(`Firma: ${s.firm_name}`, { bold: true });
+  text(`Contacto: ${s.contact_name} | Email: ${s.email} | Telefono: ${s.phone || "-"}`);
+  text(`Publico objetivo: ${s.target_audience || "-"}`);
+
+  section("Resumen Ejecutivo");
+  text(`Presentamos una propuesta integral para modernizar la operacion tecnologica de ${s.firm_name}, combinando un sitio web profesional, automatizaciones de sus principales cuellos de botella y modulos de Inteligencia Artificial aplicados al ambito tributario chileno.`);
+
+  section("Diagnostico");
+  text(`Especialidades: ${selected(KNOWLEDGE_LABELS, s.knowledge)}`);
+  text(`Cuellos de botella: ${selected(BOTTLENECK_LABELS, s.bottlenecks)}`);
+  text(`Features solicitadas: ${selected(FEATURE_LABELS, s.features)}`);
+
+  section("Detalle de Inversion");
+  const rowHeight = 8;
+  ensureSpace(rowHeight * (pricing.items.length + 5));
+  doc.setFillColor(30, 58, 95);
+  doc.rect(left, y, contentWidth, rowHeight, "F");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.5);
+  doc.setTextColor(255, 255, 255);
+  doc.text("CONCEPTO", left + 3, y + 5.3);
+  doc.text("VALOR (UF)", right - 3, y + 5.3, { align: "right" });
+  y += rowHeight;
+
+  const priceRow = (label: string, amount: string, style: "normal" | "subtotal" | "total" | "retainer" = "normal") => {
+    ensureSpace(rowHeight);
+    if (style === "total") doc.setFillColor(30, 58, 95);
+    else if (style === "retainer") doc.setFillColor(238, 247, 238);
+    else if (style === "subtotal") doc.setFillColor(247, 249, 252);
+    else doc.setFillColor(255, 255, 255);
+    doc.rect(left, y, contentWidth, rowHeight, "F");
+    doc.setDrawColor(226, 232, 240);
+    doc.line(left, y + rowHeight, right, y + rowHeight);
+    doc.setFont("helvetica", style === "normal" ? "normal" : "bold");
+    doc.setFontSize(9);
+    doc.setTextColor(style === "total" ? 255 : 26, style === "total" ? 255 : 35, style === "total" ? 255 : 50);
+    doc.text(label, left + 3, y + 5.3);
+    doc.text(amount, right - 3, y + 5.3, { align: "right" });
+    y += rowHeight;
+  };
+
+  pricing.items.forEach((item) => priceRow(item.label, fmtUF(item.amount)));
+  priceRow("Subtotal", fmtUF(pricing.subtotal), "subtotal");
+  if (pricing.discount > 0) priceRow(`Descuento (${pricing.adj.discountPct}%)`, `-${fmtUF(pricing.discount)}`);
+  priceRow("TOTAL PROYECTO", fmtUF(pricing.total), "total");
+  priceRow(`Retainer mensual (${pricing.adj.retainerPct}%)`, `${fmtUF(pricing.retainer)} / mes`, "retainer");
+  y += 3;
+  text("Valores expresados en Unidades de Fomento (UF). Conversion a CLP segun valor del dia de facturacion.", { size: 8, color: [107, 122, 144] });
+
+  section("Condiciones de Pago");
+  text(s.payment_terms || "50% al inicio (pie), 50% contra entrega final.");
+  section("Plazos");
+  text("Kick-off: 7 dias habiles desde aceptacion.\nEntrega Fase 1: 3 semanas.\nEntrega total: 10 a 12 semanas.");
+  section("Notas del Consultor");
+  text(s.admin_notes?.trim() || "Sin notas adicionales.");
+  ensureSpace(25);
+  y += 6;
+  doc.setFillColor(247, 249, 252);
+  doc.rect(left, y, contentWidth, 17, "F");
+  doc.setFillColor(30, 58, 95);
+  doc.rect(left, y, 1.5, 17, "F");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9.5);
+  doc.setTextColor(26, 35, 50);
+  doc.text("Proximo paso:", left + 5, y + 6);
+  doc.setFont("helvetica", "normal");
+  doc.text("Agendemos una llamada de cierre para resolver dudas y coordinar el inicio.", left + 5, y + 12);
+
+  const pages = doc.getNumberOfPages();
+  for (let page = 1; page <= pages; page += 1) {
+    doc.setPage(page);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.5);
+    doc.setTextColor(107, 122, 144);
+    doc.text("Propuesta valida por 30 dias desde la fecha de emision", left, 288);
+    doc.text(`${page} / ${pages}`, right, 288, { align: "right" });
+  }
+
   const safeName = s.firm_name.replace(/[^\w\-]+/g, "_");
   const filename = `Propuesta_${safeName}.pdf`;
-
-  try {
-    const worker = html2pdf()
-      .from(node)
-      .set({
-        margin: 0,
-        filename,
-        image: { type: "jpeg", quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
-        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-      });
-    await worker.save();
-    const blob: Blob = await worker.outputPdf("blob");
-    return blob;
-  } finally {
-    iframe.remove();
-  }
+  const blob = doc.output("blob");
+  doc.save(filename);
+  return blob;
 }
 
 function escapeHtml(s: string): string {
