@@ -257,9 +257,10 @@ export function generateAutomationBlueprint(s: SubmissionData): string {
 
 ## Diagnóstico
 El estudio **${s.firm_name}** presenta ${bots.length} cuellos de botella operacionales identificados. Su equipo domina ${knowledge.length} especialidades técnicas (${knowledge.map(k => KNOWLEDGE_LABELS[k]).join(", ") || "por definir"}).
-
+${s.knowledge_other ? `\n**Especialidades adicionales (Otros):** ${s.knowledge_other}\n` : ""}
 ## Automatizaciones Recomendadas
 ${blocks || "_No se identificaron cuellos de botella para automatizar._"}
+${s.bottlenecks_other ? `\n### Otros cuellos de botella declarados\n${s.bottlenecks_other}\n` : ""}
 
 ## Arquitectura Objetivo
 \`\`\`
