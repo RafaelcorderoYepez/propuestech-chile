@@ -298,7 +298,8 @@ export function generateCommercialProposal(s: SubmissionData): string {
   return `# 3. Propuesta Comercial — ${s.firm_name}
 
 **Fecha:** ${today}
-**Para:** ${s.contact_name} — ${s.firm_name}
+**Preparado para:** ${s.contact_name} — ${s.firm_name}
+**Email:** ${s.email}  ·  **Teléfono:** ${s.phone || "—"}
 **De:** Consultoría de Tecnología para Contadores
 
 ---
