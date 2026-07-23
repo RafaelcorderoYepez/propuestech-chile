@@ -35,14 +35,26 @@ export type SubmissionData = {
   email: string;
   phone: string | null;
   target_audience: string | null;
+  office_address?: string | null;
+  business_phone?: string | null;
+  business_hours?: string | null;
+  audience?: string[] | null;
+  audience_other?: string | null;
+  has_domain?: boolean | null;
+  domain_name?: string | null;
+  email_accounts?: string | null;
   knowledge: Knowledge;
+  knowledge_other?: string | null;
   bottlenecks: Bottlenecks;
+  bottlenecks_other?: string | null;
   features: Features;
+  features_other?: string | null;
   adjustments: Adjustments;
   admin_notes: string | null;
   payment_terms: string | null;
   status: string;
 };
+
 
 export type Adjustments = {
   base?: number; // default 25
