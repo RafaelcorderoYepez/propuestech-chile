@@ -18,14 +18,25 @@ export type Database = {
         Row: {
           adjustments: Json
           admin_notes: string | null
+          audience: Json
+          audience_other: string | null
           bottlenecks: Json
+          bottlenecks_other: string | null
+          business_hours: string | null
+          business_phone: string | null
           contact_name: string
           created_at: string
+          domain_name: string | null
           email: string
+          email_accounts: string | null
           features: Json
+          features_other: string | null
           firm_name: string
+          has_domain: boolean | null
           id: string
           knowledge: Json
+          knowledge_other: string | null
+          office_address: string | null
           payment_terms: string | null
           phone: string | null
           proposal_sent_at: string | null
@@ -36,14 +47,25 @@ export type Database = {
         Insert: {
           adjustments?: Json
           admin_notes?: string | null
+          audience?: Json
+          audience_other?: string | null
           bottlenecks?: Json
+          bottlenecks_other?: string | null
+          business_hours?: string | null
+          business_phone?: string | null
           contact_name: string
           created_at?: string
+          domain_name?: string | null
           email: string
+          email_accounts?: string | null
           features?: Json
+          features_other?: string | null
           firm_name: string
+          has_domain?: boolean | null
           id?: string
           knowledge?: Json
+          knowledge_other?: string | null
+          office_address?: string | null
           payment_terms?: string | null
           phone?: string | null
           proposal_sent_at?: string | null
@@ -54,14 +76,25 @@ export type Database = {
         Update: {
           adjustments?: Json
           admin_notes?: string | null
+          audience?: Json
+          audience_other?: string | null
           bottlenecks?: Json
+          bottlenecks_other?: string | null
+          business_hours?: string | null
+          business_phone?: string | null
           contact_name?: string
           created_at?: string
+          domain_name?: string | null
           email?: string
+          email_accounts?: string | null
           features?: Json
+          features_other?: string | null
           firm_name?: string
+          has_domain?: boolean | null
           id?: string
           knowledge?: Json
+          knowledge_other?: string | null
+          office_address?: string | null
           payment_terms?: string | null
           phone?: string | null
           proposal_sent_at?: string | null
