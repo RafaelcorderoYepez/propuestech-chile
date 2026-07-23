@@ -10,9 +10,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ArrowLeft, ArrowRight, CheckCircle2, Sparkles } from "lucide-react";
 import { submitClientForm } from "@/lib/submissions.functions";
-import { KNOWLEDGE_LABELS, BOTTLENECK_LABELS, FEATURE_LABELS, type Knowledge, type Bottlenecks, type Features } from "@/lib/proposal";
+import {
+  KNOWLEDGE_LABELS,
+  BOTTLENECK_LABELS,
+  FEATURE_LABELS,
+  type Knowledge,
+  type Bottlenecks,
+  type Features,
+} from "@/lib/proposal";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -29,6 +37,7 @@ export const Route = createFileRoute("/")({
 });
 
 const STEPS = ["Perfil", "Especialidades", "Cuellos de botella", "Sitio & IA"];
+const AUDIENCE_OPTIONS = ["Pymes", "Startups", "Personas Naturales", "ONGs", "Otros"];
 
 function WizardPage() {
   const navigate = useNavigate();
@@ -37,27 +46,54 @@ function WizardPage() {
   const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const [profile, setProfile] = useState({
-    contact_name: "",
+  // 1.1 Contact
+  const [contact, setContact] = useState({ contact_name: "", email: "", phone: "" });
+  // 1.2 Business
+  const [business, setBusiness] = useState({
     firm_name: "",
-    email: "",
-    phone: "",
-    target_audience: "",
+    office_address: "",
+    business_phone: "",
+    business_hours: "",
   });
+  const [audience, setAudience] = useState<string[]>([]);
+  const [audienceOther, setAudienceOther] = useState("");
+  // 1.3 Website
+  const [website, setWebsite] = useState({
+    has_domain: "" as "" | "yes" | "no",
+    domain_name: "",
+    email_accounts: "",
+  });
+
   const [knowledge, setKnowledge] = useState<Knowledge>({});
+  const [knowledgeOtherOn, setKnowledgeOtherOn] = useState(false);
+  const [knowledgeOther, setKnowledgeOther] = useState("");
+
   const [bottlenecks, setBottlenecks] = useState<Bottlenecks>({});
+  const [bottlenecksOtherOn, setBottlenecksOtherOn] = useState(false);
+  const [bottlenecksOther, setBottlenecksOther] = useState("");
+
   const [features, setFeatures] = useState<Features>({});
+  const [featuresOtherOn, setFeaturesOtherOn] = useState(false);
+  const [featuresOther, setFeaturesOther] = useState("");
 
   const progress = ((step + 1) / STEPS.length) * 100;
 
   function next() {
     if (step === 0) {
-      if (!profile.contact_name || !profile.firm_name || !profile.email) {
-        toast.error("Complete nombre, firma y email.");
+      if (!contact.contact_name || !contact.email) {
+        toast.error("Complete nombre y email de contacto.");
+        return;
+      }
+      if (!business.firm_name) {
+        toast.error("Ingrese el nombre de la empresa / firma.");
         return;
       }
     }
     setStep((s) => Math.min(STEPS.length - 1, s + 1));
+  }
+
+  function toggleAudience(opt: string, checked: boolean) {
+    setAudience((prev) => (checked ? [...prev, opt] : prev.filter((x) => x !== opt)));
   }
 
   async function handleSubmit() {
@@ -65,12 +101,25 @@ function WizardPage() {
     try {
       await submit({
         data: {
-          ...profile,
-          phone: profile.phone || null,
-          target_audience: profile.target_audience || null,
+          contact_name: contact.contact_name,
+          email: contact.email,
+          phone: contact.phone || null,
+          firm_name: business.firm_name,
+          office_address: business.office_address || null,
+          business_phone: business.business_phone || null,
+          business_hours: business.business_hours || null,
+          audience,
+          audience_other: audience.includes("Otros") ? audienceOther || null : null,
+          target_audience: null,
+          has_domain: website.has_domain === "yes" ? true : website.has_domain === "no" ? false : null,
+          domain_name: website.domain_name || null,
+          email_accounts: website.email_accounts || null,
           knowledge: knowledge as Record<string, boolean>,
+          knowledge_other: knowledgeOtherOn ? knowledgeOther || null : null,
           bottlenecks: bottlenecks as Record<string, boolean>,
+          bottlenecks_other: bottlenecksOtherOn ? bottlenecksOther || null : null,
           features: features as Record<string, boolean>,
+          features_other: featuresOtherOn ? featuresOther || null : null,
         },
       });
       setDone(true);
@@ -137,25 +186,102 @@ function WizardPage() {
           </div>
 
           {step === 0 && (
-            <div className="space-y-4">
-              <h2 className="text-xl font-semibold">Perfil y Contacto</h2>
-              <div className="grid md:grid-cols-2 gap-4">
-                <Field label="Nombre completo *">
-                  <Input value={profile.contact_name} onChange={(e) => setProfile({ ...profile, contact_name: e.target.value })} />
+            <div className="space-y-8">
+              {/* 1.1 */}
+              <section className="space-y-4">
+                <div>
+                  <h2 className="text-xl font-semibold">1.1 Datos de contacto</h2>
+                  <p className="text-sm text-muted-foreground">Usaremos estos datos para enviarle la propuesta comercial.</p>
+                </div>
+                <div className="grid md:grid-cols-2 gap-4">
+                  <Field label="Nombre completo *">
+                    <Input value={contact.contact_name} onChange={(e) => setContact({ ...contact, contact_name: e.target.value })} />
+                  </Field>
+                  <Field label="Email *">
+                    <Input type="email" value={contact.email} onChange={(e) => setContact({ ...contact, email: e.target.value })} />
+                  </Field>
+                  <Field label="Teléfono de contacto">
+                    <Input value={contact.phone} onChange={(e) => setContact({ ...contact, phone: e.target.value })} placeholder="+56 9 ..." />
+                  </Field>
+                </div>
+              </section>
+
+              {/* 1.2 */}
+              <section className="space-y-4 pt-2 border-t">
+                <div>
+                  <h2 className="text-xl font-semibold">1.2 Datos del negocio</h2>
+                  <p className="text-sm text-muted-foreground">Nos ayudan a construir el perfil de marca y el PRD del sitio.</p>
+                </div>
+                <div className="grid md:grid-cols-2 gap-4">
+                  <Field label="Nombre de la empresa / firma *">
+                    <Input value={business.firm_name} onChange={(e) => setBusiness({ ...business, firm_name: e.target.value })} />
+                  </Field>
+                  <Field label="Dirección de la oficina">
+                    <Input value={business.office_address} onChange={(e) => setBusiness({ ...business, office_address: e.target.value })} />
+                  </Field>
+                  <Field label="Teléfono de la empresa">
+                    <Input value={business.business_phone} onChange={(e) => setBusiness({ ...business, business_phone: e.target.value })} placeholder="+56 2 ..." />
+                  </Field>
+                  <Field label="Horario de trabajo / atención">
+                    <Input value={business.business_hours} onChange={(e) => setBusiness({ ...business, business_hours: e.target.value })} placeholder="L-V 9:00–18:00" />
+                  </Field>
+                </div>
+                <Field label="Público objetivo (seleccione uno o varios)">
+                  <div className="grid sm:grid-cols-2 gap-2">
+                    {AUDIENCE_OPTIONS.map((opt) => {
+                      const checked = audience.includes(opt);
+                      return (
+                        <label
+                          key={opt}
+                          className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
+                            checked ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"
+                          }`}
+                        >
+                          <Checkbox checked={checked} onCheckedChange={(v) => toggleAudience(opt, !!v)} />
+                          <span className="text-sm font-medium">{opt}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
                 </Field>
-                <Field label="Nombre de la firma *">
-                  <Input value={profile.firm_name} onChange={(e) => setProfile({ ...profile, firm_name: e.target.value })} />
+                {audience.includes("Otros") && (
+                  <Field label="Especifique otros públicos objetivo">
+                    <Textarea rows={2} value={audienceOther} onChange={(e) => setAudienceOther(e.target.value)} placeholder="Ej: cooperativas agrícolas, holdings familiares…" />
+                  </Field>
+                )}
+              </section>
+
+              {/* 1.3 */}
+              <section className="space-y-4 pt-2 border-t">
+                <div>
+                  <h2 className="text-xl font-semibold">1.3 Datos del sitio web existente</h2>
+                  <p className="text-sm text-muted-foreground">Base técnica para el nuevo sitio y correos corporativos.</p>
+                </div>
+                <Field label="¿Tiene dominio registrado?">
+                  <RadioGroup
+                    value={website.has_domain}
+                    onValueChange={(v) => setWebsite({ ...website, has_domain: v as "yes" | "no" })}
+                    className="flex gap-6"
+                  >
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <RadioGroupItem value="yes" id="dom-yes" />
+                      <span className="text-sm">Sí</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <RadioGroupItem value="no" id="dom-no" />
+                      <span className="text-sm">No</span>
+                    </label>
+                  </RadioGroup>
                 </Field>
-                <Field label="Email *">
-                  <Input type="email" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} />
+                {website.has_domain === "yes" && (
+                  <Field label="Nombre del dominio">
+                    <Input value={website.domain_name} onChange={(e) => setWebsite({ ...website, domain_name: e.target.value })} placeholder="miestudio.cl" />
+                  </Field>
+                )}
+                <Field label="Cuentas de correo corporativas actuales o requeridas">
+                  <Textarea rows={2} value={website.email_accounts} onChange={(e) => setWebsite({ ...website, email_accounts: e.target.value })} placeholder="contacto@…, admin@…" />
                 </Field>
-                <Field label="Teléfono">
-                  <Input value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} placeholder="+56 9 ..." />
-                </Field>
-              </div>
-              <Field label="Público objetivo chileno (ej: PYMEs de retail, startups tech, personas naturales…)">
-                <Textarea rows={3} value={profile.target_audience} onChange={(e) => setProfile({ ...profile, target_audience: e.target.value })} />
-              </Field>
+              </section>
             </div>
           )}
 
@@ -166,6 +292,11 @@ function WizardPage() {
               options={KNOWLEDGE_LABELS}
               state={knowledge}
               setState={setKnowledge}
+              otherOn={knowledgeOtherOn}
+              setOtherOn={setKnowledgeOtherOn}
+              otherText={knowledgeOther}
+              setOtherText={setKnowledgeOther}
+              otherPlaceholder="Ej: precios de transferencia, tributación internacional…"
             />
           )}
 
@@ -176,6 +307,11 @@ function WizardPage() {
               options={BOTTLENECK_LABELS}
               state={bottlenecks}
               setState={setBottlenecks}
+              otherOn={bottlenecksOtherOn}
+              setOtherOn={setBottlenecksOtherOn}
+              otherText={bottlenecksOther}
+              setOtherText={setBottlenecksOther}
+              otherPlaceholder="Describa otro proceso que le consume tiempo…"
             />
           )}
 
@@ -186,6 +322,11 @@ function WizardPage() {
               options={FEATURE_LABELS}
               state={features}
               setState={setFeatures}
+              otherOn={featuresOtherOn}
+              setOtherOn={setFeaturesOtherOn}
+              otherText={featuresOther}
+              setOtherText={setFeaturesOther}
+              otherPlaceholder="Describa otras integraciones o features que le interesen…"
             />
           )}
 
@@ -222,12 +363,18 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 function StepChecks<T extends Record<string, boolean>>({
   title, subtitle, options, state, setState,
+  otherOn, setOtherOn, otherText, setOtherText, otherPlaceholder,
 }: {
   title: string;
   subtitle: string;
   options: Record<string, string>;
   state: T;
   setState: (v: T) => void;
+  otherOn: boolean;
+  setOtherOn: (v: boolean) => void;
+  otherText: string;
+  setOtherText: (v: string) => void;
+  otherPlaceholder?: string;
 }) {
   return (
     <div>
@@ -252,6 +399,25 @@ function StepChecks<T extends Record<string, boolean>>({
             </label>
           );
         })}
+
+        <label
+          className={`flex items-start gap-3 p-4 rounded-lg border cursor-pointer transition-all ${
+            otherOn ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"
+          }`}
+        >
+          <Checkbox checked={otherOn} onCheckedChange={(v) => setOtherOn(!!v)} className="mt-0.5" />
+          <span className="text-sm font-medium leading-snug">Otros</span>
+        </label>
+
+        {otherOn && (
+          <Textarea
+            rows={3}
+            className="mt-2"
+            value={otherText}
+            onChange={(e) => setOtherText(e.target.value)}
+            placeholder={otherPlaceholder || "Describa aquí…"}
+          />
+        )}
       </div>
     </div>
   );
