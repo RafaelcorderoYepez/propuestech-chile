@@ -1,6 +1,16 @@
 // Client-only: generates a professionally formatted PDF from a submission
-// and triggers download. Uses html2pdf.js (bundled jsPDF + html2canvas).
-import { computePricing, fmtUF, type SubmissionData, KNOWLEDGE_LABELS, BOTTLENECK_LABELS, FEATURE_LABELS } from "./proposal";
+// and triggers download. Uses jsPDF directly (no html2canvas → no oklch parsing).
+import {
+  computePricing,
+  fmtUF,
+  KNOWLEDGE_CATEGORIES,
+  BOTTLENECK_LABELS,
+  FEATURE_LABELS,
+  AI_FEATURE_KEYS,
+  PAYMENT_FEATURE_KEYS,
+  type SubmissionData,
+} from "./proposal";
+
 
 export function proposalPdfHtml(s: SubmissionData): string {
   const p = computePricing(s);
