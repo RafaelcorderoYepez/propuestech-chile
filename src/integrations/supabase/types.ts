@@ -20,10 +20,13 @@ export type Database = {
           admin_notes: string | null
           audience: Json
           audience_other: string | null
+          bank_reconciliation: string | null
           bottlenecks: Json
           bottlenecks_other: string | null
+          brand_tone: string | null
           business_hours: string | null
           business_phone: string | null
+          color_preferences: string | null
           contact_name: string
           created_at: string
           domain_name: string | null
@@ -36,23 +39,29 @@ export type Database = {
           id: string
           knowledge: Json
           knowledge_other: string | null
+          knowledge_others: Json
           office_address: string | null
           payment_terms: string | null
           phone: string | null
           proposal_sent_at: string | null
+          sii_invoice_handling: string | null
           status: string
           target_audience: string | null
           updated_at: string
+          value_proposition: string | null
         }
         Insert: {
           adjustments?: Json
           admin_notes?: string | null
           audience?: Json
           audience_other?: string | null
+          bank_reconciliation?: string | null
           bottlenecks?: Json
           bottlenecks_other?: string | null
+          brand_tone?: string | null
           business_hours?: string | null
           business_phone?: string | null
+          color_preferences?: string | null
           contact_name: string
           created_at?: string
           domain_name?: string | null
@@ -65,23 +74,29 @@ export type Database = {
           id?: string
           knowledge?: Json
           knowledge_other?: string | null
+          knowledge_others?: Json
           office_address?: string | null
           payment_terms?: string | null
           phone?: string | null
           proposal_sent_at?: string | null
+          sii_invoice_handling?: string | null
           status?: string
           target_audience?: string | null
           updated_at?: string
+          value_proposition?: string | null
         }
         Update: {
           adjustments?: Json
           admin_notes?: string | null
           audience?: Json
           audience_other?: string | null
+          bank_reconciliation?: string | null
           bottlenecks?: Json
           bottlenecks_other?: string | null
+          brand_tone?: string | null
           business_hours?: string | null
           business_phone?: string | null
+          color_preferences?: string | null
           contact_name?: string
           created_at?: string
           domain_name?: string | null
@@ -94,13 +109,16 @@ export type Database = {
           id?: string
           knowledge?: Json
           knowledge_other?: string | null
+          knowledge_others?: Json
           office_address?: string | null
           payment_terms?: string | null
           phone?: string | null
           proposal_sent_at?: string | null
+          sii_invoice_handling?: string | null
           status?: string
           target_audience?: string | null
           updated_at?: string
+          value_proposition?: string | null
         }
         Relationships: []
       }
