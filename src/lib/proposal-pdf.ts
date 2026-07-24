@@ -281,8 +281,6 @@ export async function downloadProposalPdf(s: SubmissionData): Promise<Blob> {
     y += 6;
   };
 
-  const selected = (labels: Record<string, string>, state?: Record<string, boolean>) =>
-    Object.entries(labels).filter(([key]) => state?.[key]).map(([, label]) => label).join(", ") || "-";
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
