@@ -183,7 +183,7 @@ export function proposalPdfHtml(s: SubmissionData): string {
     Inteligencia Artificial aplicados al ámbito tributario chileno.</p>
 
     <h2>Diagnóstico</h2>
-    <p><span class="label" style="color:#6b7a90;font-weight:600">Especialidades:</span><br/>${chips(KNOWLEDGE_LABELS, s.knowledge)}</p>
+    <p><span class="label" style="color:#6b7a90;font-weight:600">Especialidades:</span><br/>${flatChips(KNOWLEDGE_CATEGORIES.flatMap((c) => Object.entries(c.options).filter(([k]) => s.knowledge?.[`${c.key}__${k}`]).map(([, l]) => l)))}</p>
     <p><span class="label" style="color:#6b7a90;font-weight:600">Cuellos de botella detectados:</span><br/>${chips(BOTTLENECK_LABELS, s.bottlenecks)}</p>
     <p><span class="label" style="color:#6b7a90;font-weight:600">Features solicitadas:</span><br/>${chips(FEATURE_LABELS, s.features)}</p>
 
