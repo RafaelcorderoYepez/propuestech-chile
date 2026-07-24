@@ -425,10 +425,16 @@ export async function downloadProposalPdf(s: SubmissionData): Promise<Blob> {
 
   section("Condiciones de Pago");
   text(s.payment_terms || "50% al inicio (pie), 50% contra entrega final.");
-  section("Plazos");
-  text("Kick-off: 7 dias habiles desde aceptacion.\nEntrega Fase 1: 3 semanas.\nEntrega total: 10 a 12 semanas.");
+
+  section("SLA y Mantenimiento");
+  text("- Disponibilidad garantizada del sitio: 99.5% mensual.");
+  text("- Tiempo de respuesta a incidentes criticos (P1): < 4 horas habiles.");
+  text("- Ventana de mantenimiento: domingos 02:00 - 05:00 (Chile).");
+  text("- Retainer cubre monitoreo, parches de seguridad y hasta 4 hrs de evolutivos menores por mes.");
+
   section("Notas del Consultor");
   text(s.admin_notes?.trim() || "Sin notas adicionales.");
+
   ensureSpace(25);
   y += 6;
   doc.setFillColor(247, 249, 252);
@@ -441,6 +447,33 @@ export async function downloadProposalPdf(s: SubmissionData): Promise<Blob> {
   doc.text("Proximo paso:", left + 5, y + 6);
   doc.setFont("helvetica", "normal");
   doc.text("Agendemos una llamada de cierre para resolver dudas y coordinar el inicio.", left + 5, y + 12);
+  y += 22;
+
+  // Signature block
+  section("Aceptacion y Firma");
+  ensureSpace(40);
+  const colW = contentWidth / 2 - 4;
+  const boxTop = y;
+  doc.setDrawColor(200, 210, 224);
+  doc.setLineWidth(0.3);
+  doc.rect(left, boxTop, colW, 34);
+  doc.rect(left + colW + 8, boxTop, colW, 34);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  doc.setTextColor(30, 58, 95);
+  doc.text("POR EL CLIENTE", left + 3, boxTop + 5);
+  doc.text("POR EL CONSULTOR", left + colW + 11, boxTop + 5);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(107, 122, 144);
+  doc.text(`Nombre: ${s.contact_name}`, left + 3, boxTop + 14);
+  doc.text("Cargo: __________________", left + 3, boxTop + 21);
+  doc.text("Firma: __________________", left + 3, boxTop + 28);
+  doc.text("Nombre: __________________", left + colW + 11, boxTop + 14);
+  doc.text("Cargo: Consultor Senior Tec.", left + colW + 11, boxTop + 21);
+  doc.text("Firma: __________________", left + colW + 11, boxTop + 28);
+  y = boxTop + 38;
+
 
   const pages = doc.getNumberOfPages();
   for (let page = 1; page <= pages; page += 1) {
