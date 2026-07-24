@@ -254,7 +254,7 @@ function WizardPage() {
               {/* 1.3 */}
               <section className="space-y-4 pt-2 border-t">
                 <div>
-                  <h2 className="text-xl font-semibold">1.3 Datos del sitio web existente</h2>
+                  <h2 className="text-xl font-semibold">1.3 Datos del sitio web</h2>
                   <p className="text-sm text-muted-foreground">Base técnica para el nuevo sitio y correos corporativos.</p>
                 </div>
                 <Field label="¿Tiene dominio registrado?">
