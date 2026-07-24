@@ -303,18 +303,88 @@ export async function downloadProposalPdf(s: SubmissionData): Promise<Blob> {
   doc.line(left, y, right, y);
   y += 4;
 
+  // Audience string
+  const audienceParts: string[] = [];
+  if (s.audience?.length) audienceParts.push(s.audience.filter((a) => a !== "Otros").join(", "));
+  if (s.audience_other) audienceParts.push(`Otros: ${s.audience_other}`);
+  const audienceText = audienceParts.filter(Boolean).join(" | ") || "-";
+
   section("Cliente");
   text(`Firma: ${s.firm_name}`, { bold: true });
-  text(`Contacto: ${s.contact_name} | Email: ${s.email} | Telefono: ${s.phone || "-"}`);
-  text(`Publico objetivo: ${s.target_audience || "-"}`);
+  text(`Contacto: ${s.contact_name}  |  Email: ${s.email}  |  Telefono: ${s.phone || "-"}`);
+  text(`Direccion: ${s.office_address || "-"}`);
+  text(`Publico objetivo: ${audienceText}`);
+  if (s.brand_tone || s.color_preferences) {
+    text(`Tono de marca: ${s.brand_tone || "-"}  |  Paleta: ${s.color_preferences || "-"}`);
+  }
 
   section("Resumen Ejecutivo");
-  text(`Presentamos una propuesta integral para modernizar la operacion tecnologica de ${s.firm_name}, combinando un sitio web profesional, automatizaciones de sus principales cuellos de botella y modulos de Inteligencia Artificial aplicados al ambito tributario chileno.`);
+  text(
+    `Presentamos una propuesta integral para modernizar la operacion tecnologica de ${s.firm_name}, articulada sobre tres ejes: una nueva plataforma web corporativa orientada a conversion, un programa de automatizacion operativa sobre los cuellos de botella declarados y la incorporacion de modulos de Inteligencia Artificial aplicados al ambito tributario chileno.`,
+  );
+  if (s.value_proposition) {
+    y += 2;
+    text("Propuesta de valor del cliente:", { bold: true, size: 9.5 });
+    text(s.value_proposition, { size: 9.5 });
+  }
 
-  section("Diagnostico");
-  text(`Especialidades: ${selected(KNOWLEDGE_LABELS, s.knowledge)}`);
-  text(`Cuellos de botella: ${selected(BOTTLENECK_LABELS, s.bottlenecks)}`);
-  text(`Features solicitadas: ${selected(FEATURE_LABELS, s.features)}`);
+  section("Alcance - Especialidades");
+  KNOWLEDGE_CATEGORIES.forEach((cat) => {
+    const items = Object.entries(cat.options)
+      .filter(([k]) => s.knowledge?.[`${cat.key}__${k}`])
+      .map(([, l]) => l);
+    const other = s.knowledge_others?.[cat.key];
+    if (!items.length && !other) return;
+    text(cat.label, { bold: true, size: 9.5, color: [30, 58, 95] });
+    text(items.map((i) => `  - ${i}`).join("\n") || "  -", { size: 9 });
+    if (other) text(`  - Otros: ${other}`, { size: 9 });
+  });
+
+  section("Alcance - Cuellos de Botella");
+  const botsList = Object.entries(BOTTLENECK_LABELS)
+    .filter(([k]) => s.bottlenecks?.[k])
+    .map(([, l]) => `  - ${l}`)
+    .join("\n");
+  text(botsList || "  - No se declararon cuellos de botella.");
+  if (s.bottlenecks_other) text(`  - Otros: ${s.bottlenecks_other}`);
+  if (s.sii_invoice_handling) {
+    y += 2;
+    text("Proceso actual - Facturas SII:", { bold: true, size: 9.5 });
+    text(s.sii_invoice_handling, { size: 9.5 });
+  }
+  if (s.bank_reconciliation) {
+    y += 2;
+    text("Proceso actual - Conciliacion bancaria:", { bold: true, size: 9.5 });
+    text(s.bank_reconciliation, { size: 9.5 });
+  }
+
+  section("Alcance - Features, Pagos y IA");
+  const featKeys = Object.keys(FEATURE_LABELS).filter((k) => s.features?.[k]);
+  const website = featKeys.filter((k) => !AI_FEATURE_KEYS.includes(k) && !PAYMENT_FEATURE_KEYS.includes(k));
+  const payments = featKeys.filter((k) => PAYMENT_FEATURE_KEYS.includes(k));
+  const ai = featKeys.filter((k) => AI_FEATURE_KEYS.includes(k));
+  if (website.length) {
+    text("Sitio web:", { bold: true, size: 9.5, color: [30, 58, 95] });
+    text(website.map((k) => `  - ${FEATURE_LABELS[k]}`).join("\n"), { size: 9 });
+  }
+  if (payments.length) {
+    text("Pasarelas de pago:", { bold: true, size: 9.5, color: [30, 58, 95] });
+    text(payments.map((k) => `  - ${FEATURE_LABELS[k]}`).join("\n"), { size: 9 });
+  }
+  if (ai.length) {
+    text("Modulos IA:", { bold: true, size: 9.5, color: [30, 58, 95] });
+    text(ai.map((k) => `  - ${FEATURE_LABELS[k]}`).join("\n"), { size: 9 });
+  }
+  if (s.features_other) text(`  - Otros: ${s.features_other}`, { size: 9 });
+
+  section("Roadmap del Proyecto");
+  text("Sprint 1 (Sem 1-2): Discovery, wireframes e identidad visual.");
+  text("Sprint 2 (Sem 3-4): Desarrollo sitio + integraciones base.");
+  text("Sprint 3 (Sem 5-6): Automatizacion SII / conciliacion bancaria.");
+  text("Sprint 4 (Sem 7-8): Portal cliente + notificaciones.");
+  text("Sprint 5 (Sem 9-10): Modulos IA + pasarelas de pago.");
+  text("Sprint 6 (Sem 11-12): QA, hardening, capacitacion y go-live.");
+
 
   section("Detalle de Inversion");
   const rowHeight = 8;
