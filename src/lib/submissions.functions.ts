@@ -11,6 +11,7 @@ const submitSchema = z.object({
 
   // 1.2 Business
   firm_name: z.string().trim().min(1).max(160),
+  value_proposition: z.string().trim().max(1500).optional().nullable(),
   office_address: z.string().trim().max(300).optional().nullable(),
   business_phone: z.string().trim().max(40).optional().nullable(),
   business_hours: z.string().trim().max(200).optional().nullable(),
@@ -18,16 +19,25 @@ const submitSchema = z.object({
   audience_other: z.string().trim().max(300).optional().nullable(),
   target_audience: z.string().trim().max(300).optional().nullable(),
 
-  // 1.3 Website
+  // 1.3 Website & branding
   has_domain: z.boolean().optional().nullable(),
   domain_name: z.string().trim().max(200).optional().nullable(),
   email_accounts: z.string().trim().max(500).optional().nullable(),
+  brand_tone: z.string().trim().max(120).optional().nullable(),
+  color_preferences: z.string().trim().max(300).optional().nullable(),
 
-  // Steps 2-4
+  // Step 2
   knowledge: z.record(z.string(), z.boolean()).default({}),
-  knowledge_other: z.string().trim().max(600).optional().nullable(),
+  knowledge_others: z.record(z.string(), z.string()).default({}),
+  knowledge_other: z.string().trim().max(600).optional().nullable(), // legacy
+
+  // Step 3
+  sii_invoice_handling: z.string().trim().max(1500).optional().nullable(),
+  bank_reconciliation: z.string().trim().max(1500).optional().nullable(),
   bottlenecks: z.record(z.string(), z.boolean()).default({}),
   bottlenecks_other: z.string().trim().max(600).optional().nullable(),
+
+  // Step 4
   features: z.record(z.string(), z.boolean()).default({}),
   features_other: z.string().trim().max(600).optional().nullable(),
 });
@@ -44,6 +54,7 @@ export const submitClientForm = createServerFn({ method: "POST" })
         email: data.email,
         phone: data.phone ?? null,
         target_audience: data.target_audience ?? null,
+        value_proposition: data.value_proposition ?? null,
         office_address: data.office_address ?? null,
         business_phone: data.business_phone ?? null,
         business_hours: data.business_hours ?? null,
@@ -52,18 +63,24 @@ export const submitClientForm = createServerFn({ method: "POST" })
         has_domain: data.has_domain ?? null,
         domain_name: data.domain_name ?? null,
         email_accounts: data.email_accounts ?? null,
+        brand_tone: data.brand_tone ?? null,
+        color_preferences: data.color_preferences ?? null,
         knowledge: data.knowledge as Knowledge,
+        knowledge_others: data.knowledge_others ?? {},
         knowledge_other: data.knowledge_other ?? null,
+        sii_invoice_handling: data.sii_invoice_handling ?? null,
+        bank_reconciliation: data.bank_reconciliation ?? null,
         bottlenecks: data.bottlenecks as Bottlenecks,
         bottlenecks_other: data.bottlenecks_other ?? null,
         features: data.features as Features,
         features_other: data.features_other ?? null,
-      })
+      } as any)
       .select("id")
       .single();
     if (error) throw new Error(error.message);
     return { id: row.id };
   });
+
 
 async function assertAdmin(ctx: { supabase: any; userId: string }) {
   const { data, error } = await ctx.supabase.rpc("has_role", {
