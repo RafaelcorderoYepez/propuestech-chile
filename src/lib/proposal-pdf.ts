@@ -1,6 +1,16 @@
 // Client-only: generates a professionally formatted PDF from a submission
-// and triggers download. Uses html2pdf.js (bundled jsPDF + html2canvas).
-import { computePricing, fmtUF, type SubmissionData, KNOWLEDGE_LABELS, BOTTLENECK_LABELS, FEATURE_LABELS } from "./proposal";
+// and triggers download. Uses jsPDF directly (no html2canvas → no oklch parsing).
+import {
+  computePricing,
+  fmtUF,
+  KNOWLEDGE_CATEGORIES,
+  BOTTLENECK_LABELS,
+  FEATURE_LABELS,
+  AI_FEATURE_KEYS,
+  PAYMENT_FEATURE_KEYS,
+  type SubmissionData,
+} from "./proposal";
+
 
 export function proposalPdfHtml(s: SubmissionData): string {
   const p = computePricing(s);
@@ -20,6 +30,11 @@ export function proposalPdfHtml(s: SubmissionData): string {
       .filter(([k]) => state?.[k])
       .map(([, v]) => `<span class="chip">${escapeHtml(v)}</span>`)
       .join("") || `<span class="muted">—</span>`;
+
+  const flatChips = (labels: string[]) =>
+    labels.map((l) => `<span class="chip">${escapeHtml(l)}</span>`).join("") ||
+    `<span class="muted">—</span>`;
+
 
   const notes = s.admin_notes?.trim()
     ? `<p>${escapeHtml(s.admin_notes).replace(/\n/g, "<br/>")}</p>`
@@ -173,7 +188,7 @@ export function proposalPdfHtml(s: SubmissionData): string {
     Inteligencia Artificial aplicados al ámbito tributario chileno.</p>
 
     <h2>Diagnóstico</h2>
-    <p><span class="label" style="color:#6b7a90;font-weight:600">Especialidades:</span><br/>${chips(KNOWLEDGE_LABELS, s.knowledge)}</p>
+    <p><span class="label" style="color:#6b7a90;font-weight:600">Especialidades:</span><br/>${flatChips(KNOWLEDGE_CATEGORIES.flatMap((c) => Object.entries(c.options).filter(([k]) => s.knowledge?.[`${c.key}__${k}`]).map(([, l]) => l)))}</p>
     <p><span class="label" style="color:#6b7a90;font-weight:600">Cuellos de botella detectados:</span><br/>${chips(BOTTLENECK_LABELS, s.bottlenecks)}</p>
     <p><span class="label" style="color:#6b7a90;font-weight:600">Features solicitadas:</span><br/>${chips(FEATURE_LABELS, s.features)}</p>
 
@@ -266,8 +281,6 @@ export async function downloadProposalPdf(s: SubmissionData): Promise<Blob> {
     y += 6;
   };
 
-  const selected = (labels: Record<string, string>, state?: Record<string, boolean>) =>
-    Object.entries(labels).filter(([key]) => state?.[key]).map(([, label]) => label).join(", ") || "-";
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
@@ -288,18 +301,88 @@ export async function downloadProposalPdf(s: SubmissionData): Promise<Blob> {
   doc.line(left, y, right, y);
   y += 4;
 
+  // Audience string
+  const audienceParts: string[] = [];
+  if (s.audience?.length) audienceParts.push(s.audience.filter((a) => a !== "Otros").join(", "));
+  if (s.audience_other) audienceParts.push(`Otros: ${s.audience_other}`);
+  const audienceText = audienceParts.filter(Boolean).join(" | ") || "-";
+
   section("Cliente");
   text(`Firma: ${s.firm_name}`, { bold: true });
-  text(`Contacto: ${s.contact_name} | Email: ${s.email} | Telefono: ${s.phone || "-"}`);
-  text(`Publico objetivo: ${s.target_audience || "-"}`);
+  text(`Contacto: ${s.contact_name}  |  Email: ${s.email}  |  Telefono: ${s.phone || "-"}`);
+  text(`Direccion: ${s.office_address || "-"}`);
+  text(`Publico objetivo: ${audienceText}`);
+  if (s.brand_tone || s.color_preferences) {
+    text(`Tono de marca: ${s.brand_tone || "-"}  |  Paleta: ${s.color_preferences || "-"}`);
+  }
 
   section("Resumen Ejecutivo");
-  text(`Presentamos una propuesta integral para modernizar la operacion tecnologica de ${s.firm_name}, combinando un sitio web profesional, automatizaciones de sus principales cuellos de botella y modulos de Inteligencia Artificial aplicados al ambito tributario chileno.`);
+  text(
+    `Presentamos una propuesta integral para modernizar la operacion tecnologica de ${s.firm_name}, articulada sobre tres ejes: una nueva plataforma web corporativa orientada a conversion, un programa de automatizacion operativa sobre los cuellos de botella declarados y la incorporacion de modulos de Inteligencia Artificial aplicados al ambito tributario chileno.`,
+  );
+  if (s.value_proposition) {
+    y += 2;
+    text("Propuesta de valor del cliente:", { bold: true, size: 9.5 });
+    text(s.value_proposition, { size: 9.5 });
+  }
 
-  section("Diagnostico");
-  text(`Especialidades: ${selected(KNOWLEDGE_LABELS, s.knowledge)}`);
-  text(`Cuellos de botella: ${selected(BOTTLENECK_LABELS, s.bottlenecks)}`);
-  text(`Features solicitadas: ${selected(FEATURE_LABELS, s.features)}`);
+  section("Alcance - Especialidades");
+  KNOWLEDGE_CATEGORIES.forEach((cat) => {
+    const items = Object.entries(cat.options)
+      .filter(([k]) => s.knowledge?.[`${cat.key}__${k}`])
+      .map(([, l]) => l);
+    const other = s.knowledge_others?.[cat.key];
+    if (!items.length && !other) return;
+    text(cat.label, { bold: true, size: 9.5, color: [30, 58, 95] });
+    text(items.map((i) => `  - ${i}`).join("\n") || "  -", { size: 9 });
+    if (other) text(`  - Otros: ${other}`, { size: 9 });
+  });
+
+  section("Alcance - Cuellos de Botella");
+  const botsList = Object.entries(BOTTLENECK_LABELS)
+    .filter(([k]) => s.bottlenecks?.[k])
+    .map(([, l]) => `  - ${l}`)
+    .join("\n");
+  text(botsList || "  - No se declararon cuellos de botella.");
+  if (s.bottlenecks_other) text(`  - Otros: ${s.bottlenecks_other}`);
+  if (s.sii_invoice_handling) {
+    y += 2;
+    text("Proceso actual - Facturas SII:", { bold: true, size: 9.5 });
+    text(s.sii_invoice_handling, { size: 9.5 });
+  }
+  if (s.bank_reconciliation) {
+    y += 2;
+    text("Proceso actual - Conciliacion bancaria:", { bold: true, size: 9.5 });
+    text(s.bank_reconciliation, { size: 9.5 });
+  }
+
+  section("Alcance - Features, Pagos y IA");
+  const featKeys = Object.keys(FEATURE_LABELS).filter((k) => s.features?.[k]);
+  const website = featKeys.filter((k) => !AI_FEATURE_KEYS.includes(k) && !PAYMENT_FEATURE_KEYS.includes(k));
+  const payments = featKeys.filter((k) => PAYMENT_FEATURE_KEYS.includes(k));
+  const ai = featKeys.filter((k) => AI_FEATURE_KEYS.includes(k));
+  if (website.length) {
+    text("Sitio web:", { bold: true, size: 9.5, color: [30, 58, 95] });
+    text(website.map((k) => `  - ${FEATURE_LABELS[k]}`).join("\n"), { size: 9 });
+  }
+  if (payments.length) {
+    text("Pasarelas de pago:", { bold: true, size: 9.5, color: [30, 58, 95] });
+    text(payments.map((k) => `  - ${FEATURE_LABELS[k]}`).join("\n"), { size: 9 });
+  }
+  if (ai.length) {
+    text("Modulos IA:", { bold: true, size: 9.5, color: [30, 58, 95] });
+    text(ai.map((k) => `  - ${FEATURE_LABELS[k]}`).join("\n"), { size: 9 });
+  }
+  if (s.features_other) text(`  - Otros: ${s.features_other}`, { size: 9 });
+
+  section("Roadmap del Proyecto");
+  text("Sprint 1 (Sem 1-2): Discovery, wireframes e identidad visual.");
+  text("Sprint 2 (Sem 3-4): Desarrollo sitio + integraciones base.");
+  text("Sprint 3 (Sem 5-6): Automatizacion SII / conciliacion bancaria.");
+  text("Sprint 4 (Sem 7-8): Portal cliente + notificaciones.");
+  text("Sprint 5 (Sem 9-10): Modulos IA + pasarelas de pago.");
+  text("Sprint 6 (Sem 11-12): QA, hardening, capacitacion y go-live.");
+
 
   section("Detalle de Inversion");
   const rowHeight = 8;
@@ -340,10 +423,16 @@ export async function downloadProposalPdf(s: SubmissionData): Promise<Blob> {
 
   section("Condiciones de Pago");
   text(s.payment_terms || "50% al inicio (pie), 50% contra entrega final.");
-  section("Plazos");
-  text("Kick-off: 7 dias habiles desde aceptacion.\nEntrega Fase 1: 3 semanas.\nEntrega total: 10 a 12 semanas.");
+
+  section("SLA y Mantenimiento");
+  text("- Disponibilidad garantizada del sitio: 99.5% mensual.");
+  text("- Tiempo de respuesta a incidentes criticos (P1): < 4 horas habiles.");
+  text("- Ventana de mantenimiento: domingos 02:00 - 05:00 (Chile).");
+  text("- Retainer cubre monitoreo, parches de seguridad y hasta 4 hrs de evolutivos menores por mes.");
+
   section("Notas del Consultor");
   text(s.admin_notes?.trim() || "Sin notas adicionales.");
+
   ensureSpace(25);
   y += 6;
   doc.setFillColor(247, 249, 252);
@@ -356,6 +445,33 @@ export async function downloadProposalPdf(s: SubmissionData): Promise<Blob> {
   doc.text("Proximo paso:", left + 5, y + 6);
   doc.setFont("helvetica", "normal");
   doc.text("Agendemos una llamada de cierre para resolver dudas y coordinar el inicio.", left + 5, y + 12);
+  y += 22;
+
+  // Signature block
+  section("Aceptacion y Firma");
+  ensureSpace(40);
+  const colW = contentWidth / 2 - 4;
+  const boxTop = y;
+  doc.setDrawColor(200, 210, 224);
+  doc.setLineWidth(0.3);
+  doc.rect(left, boxTop, colW, 34);
+  doc.rect(left + colW + 8, boxTop, colW, 34);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9);
+  doc.setTextColor(30, 58, 95);
+  doc.text("POR EL CLIENTE", left + 3, boxTop + 5);
+  doc.text("POR EL CONSULTOR", left + colW + 11, boxTop + 5);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(107, 122, 144);
+  doc.text(`Nombre: ${s.contact_name}`, left + 3, boxTop + 14);
+  doc.text("Cargo: __________________", left + 3, boxTop + 21);
+  doc.text("Firma: __________________", left + 3, boxTop + 28);
+  doc.text("Nombre: __________________", left + colW + 11, boxTop + 14);
+  doc.text("Cargo: Consultor Senior Tec.", left + colW + 11, boxTop + 21);
+  doc.text("Firma: __________________", left + colW + 11, boxTop + 28);
+  y = boxTop + 38;
+
 
   const pages = doc.getNumberOfPages();
   for (let page = 1; page <= pages; page += 1) {

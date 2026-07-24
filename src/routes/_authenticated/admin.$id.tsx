@@ -24,11 +24,11 @@ import {
   generateAutomationBlueprint,
   generateCommercialProposal,
   DEFAULT_ADJUSTMENTS,
-  type Adjustments,
-  type SubmissionData,
-  KNOWLEDGE_LABELS,
+  KNOWLEDGE_CATEGORIES,
   BOTTLENECK_LABELS,
   FEATURE_LABELS,
+  type Adjustments,
+  type SubmissionData,
 } from "@/lib/proposal";
 import { downloadProposalPdf } from "@/lib/proposal-pdf";
 
@@ -101,14 +101,10 @@ function SubmissionDetail() {
     setSaving(true);
     try {
       await update({ data: { id, adjustments: adj, admin_notes: notes, payment_terms: terms } });
-
-      // Generate & download the polished PDF proposal
       toast.info("Generando PDF...");
       await downloadProposalPdf(submission);
-
       await markSent({ data: { id } });
 
-      // Open pre-filled email with instructions to attach the just-downloaded PDF
       const subject = `Propuesta Comercial — ${submission.firm_name}`;
       const bodyText =
         `Estimado/a ${submission.contact_name},\n\n` +
@@ -130,6 +126,13 @@ function SubmissionDetail() {
       setSaving(false);
     }
   }
+
+  const audienceText = (() => {
+    const parts: string[] = [];
+    if (submission.audience?.length) parts.push(submission.audience.filter((a) => a !== "Otros").join(", "));
+    if (submission.audience_other) parts.push(`Otros: ${submission.audience_other}`);
+    return parts.filter(Boolean).join(" · ") || "—";
+  })();
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-accent/30 to-background">
@@ -168,26 +171,95 @@ function SubmissionDetail() {
       </header>
 
       <main className="max-w-[1600px] mx-auto px-4 py-6 grid lg:grid-cols-2 gap-6">
-        {/* LEFT: Adjustments */}
+        {/* LEFT: Diagnostic + Pricing */}
         <div className="space-y-6">
           <Card className="p-5">
             <h3 className="font-semibold mb-1">Diagnóstico del Cliente</h3>
-            <p className="text-xs text-muted-foreground mb-4">Resumen de lo enviado en el formulario.</p>
-            <div className="text-sm space-y-2">
-              <div><span className="text-muted-foreground">Público objetivo:</span> {submission.target_audience || "—"}</div>
-              <ChipRow label="Especialidades" items={pickLabels(KNOWLEDGE_LABELS, submission.knowledge)} />
-              <ChipRow label="Cuellos de botella" items={pickLabels(BOTTLENECK_LABELS, submission.bottlenecks)} />
-              <ChipRow label="Features solicitadas" items={pickLabels(FEATURE_LABELS, submission.features)} />
-            </div>
+            <p className="text-xs text-muted-foreground mb-4">Resumen completo de lo enviado en el formulario.</p>
+
+            <SubSection title="1.1 Contacto">
+              <InfoRow label="Nombre" value={submission.contact_name} />
+              <InfoRow label="Email" value={submission.email} />
+              <InfoRow label="Teléfono" value={submission.phone || "—"} />
+            </SubSection>
+
+            <SubSection title="1.2 Negocio">
+              <InfoRow label="Firma" value={submission.firm_name} />
+              <InfoRow label="Dirección" value={submission.office_address || "—"} />
+              <InfoRow label="Teléfono empresa" value={submission.business_phone || "—"} />
+              <InfoRow label="Horario" value={submission.business_hours || "—"} />
+              <InfoRow label="Público objetivo" value={audienceText} />
+              <InfoRow label="Propuesta de valor" value={submission.value_proposition || "—"} multiline />
+            </SubSection>
+
+            <SubSection title="1.3 Sitio web & branding">
+              <InfoRow
+                label="Dominio"
+                value={
+                  submission.has_domain === true
+                    ? `Sí — ${submission.domain_name || "sin especificar"}`
+                    : submission.has_domain === false
+                      ? "No"
+                      : "—"
+                }
+              />
+              <InfoRow label="Correos corporativos" value={submission.email_accounts || "—"} multiline />
+              <InfoRow label="Tono de marca" value={submission.brand_tone || "—"} />
+              <InfoRow label="Paleta / colores" value={submission.color_preferences || "—"} />
+            </SubSection>
+
+            <SubSection title="2. Especialidades por categoría">
+              {KNOWLEDGE_CATEGORIES.map((cat) => {
+                const items = Object.entries(cat.options)
+                  .filter(([opt]) => submission.knowledge?.[`${cat.key}__${opt}`])
+                  .map(([, l]) => l);
+                const other = submission.knowledge_others?.[cat.key];
+                if (!items.length && !other) return null;
+                return (
+                  <div key={cat.key} className="mb-2">
+                    <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">{cat.label}</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {items.map((i) => <Badge key={i} variant="secondary" className="font-normal">{i}</Badge>)}
+                      {other && <Badge variant="outline" className="font-normal">Otros: {other}</Badge>}
+                    </div>
+                  </div>
+                );
+              })}
+            </SubSection>
+
+            <SubSection title="3. Cuellos de botella">
+              <InfoRow label="Facturas SII (proceso actual)" value={submission.sii_invoice_handling || "—"} multiline />
+              <InfoRow label="Conciliación bancaria (proceso actual)" value={submission.bank_reconciliation || "—"} multiline />
+              <div className="mt-2">
+                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1">Seleccionados</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {Object.entries(BOTTLENECK_LABELS)
+                    .filter(([k]) => submission.bottlenecks?.[k])
+                    .map(([, l]) => <Badge key={l} variant="secondary" className="font-normal">{l}</Badge>)}
+                  {submission.bottlenecks_other && <Badge variant="outline" className="font-normal">Otros: {submission.bottlenecks_other}</Badge>}
+                </div>
+              </div>
+            </SubSection>
+
+            <SubSection title="4. Features / Pagos / IA">
+              <div className="flex flex-wrap gap-1.5">
+                {Object.entries(FEATURE_LABELS)
+                  .filter(([k]) => submission.features?.[k])
+                  .map(([, l]) => <Badge key={l} variant="secondary" className="font-normal">{l}</Badge>)}
+                {submission.features_other && <Badge variant="outline" className="font-normal">Otros: {submission.features_other}</Badge>}
+              </div>
+            </SubSection>
           </Card>
 
           <Card className="p-5">
             <h3 className="font-semibold mb-4">Motor de Precios (UF)</h3>
             <div className="grid sm:grid-cols-2 gap-4 mb-4">
               <NumField label="Base Sitio Web" value={adj.base ?? 25} onChange={(v) => setAdj({ ...adj, base: v })} />
-              <NumField label="Por módulo tributario" value={adj.perTaxModule ?? 5} onChange={(v) => setAdj({ ...adj, perTaxModule: v })} />
+              <NumField label="Por especialidad" value={adj.perTaxModule ?? 5} onChange={(v) => setAdj({ ...adj, perTaxModule: v })} />
               <NumField label="Por automatización" value={adj.perBottleneck ?? 10} onChange={(v) => setAdj({ ...adj, perBottleneck: v })} />
-              <NumField label="Por feature IA" value={adj.perAiFeature ?? 17} onChange={(v) => setAdj({ ...adj, perAiFeature: v })} />
+              <NumField label="Por módulo IA" value={adj.perAiFeature ?? 17} onChange={(v) => setAdj({ ...adj, perAiFeature: v })} />
+              <NumField label="Por pasarela de pago" value={adj.perPaymentGateway ?? 8} onChange={(v) => setAdj({ ...adj, perPaymentGateway: v })} />
+              <NumField label="Por feature web" value={adj.perFeature ?? 12} onChange={(v) => setAdj({ ...adj, perFeature: v })} />
             </div>
 
             <div className="space-y-4 pt-2 border-t">
@@ -316,19 +388,20 @@ function SliderField({ label, value, onChange, max }: { label: string; value: nu
   );
 }
 
-function ChipRow({ label, items }: { label: string; items: string[] }) {
+function SubSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div>
-      <span className="text-muted-foreground">{label}:</span>{" "}
-      {items.length ? (
-        <span className="inline-flex flex-wrap gap-1.5 mt-1">
-          {items.map((i) => <Badge key={i} variant="secondary" className="font-normal">{i}</Badge>)}
-        </span>
-      ) : <span className="text-muted-foreground">—</span>}
+    <div className="mt-4 first:mt-0 pt-3 first:pt-0 border-t first:border-t-0">
+      <h4 className="text-xs font-bold uppercase tracking-wider text-primary mb-2">{title}</h4>
+      <div className="space-y-1.5 text-sm">{children}</div>
     </div>
   );
 }
 
-function pickLabels<T extends Record<string, string>>(labels: T, state: Record<string, boolean> = {}): string[] {
-  return Object.entries(labels).filter(([k]) => state[k]).map(([, v]) => v);
+function InfoRow({ label, value, multiline }: { label: string; value: string; multiline?: boolean }) {
+  return (
+    <div className={multiline ? "" : "flex gap-2 items-baseline"}>
+      <span className="text-xs text-muted-foreground shrink-0">{label}:</span>{" "}
+      <span className={multiline ? "block whitespace-pre-wrap text-sm mt-0.5" : "text-sm"}>{value}</span>
+    </div>
+  );
 }
