@@ -31,6 +31,11 @@ export function proposalPdfHtml(s: SubmissionData): string {
       .map(([, v]) => `<span class="chip">${escapeHtml(v)}</span>`)
       .join("") || `<span class="muted">—</span>`;
 
+  const flatChips = (labels: string[]) =>
+    labels.map((l) => `<span class="chip">${escapeHtml(l)}</span>`).join("") ||
+    `<span class="muted">—</span>`;
+
+
   const notes = s.admin_notes?.trim()
     ? `<p>${escapeHtml(s.admin_notes).replace(/\n/g, "<br/>")}</p>`
     : `<p class="muted"><em>Sin notas adicionales.</em></p>`;
