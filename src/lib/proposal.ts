@@ -338,7 +338,7 @@ function formatAudience(s: SubmissionData): string {
 export function generatePRD(s: SubmissionData): string {
   const specialtiesBlocks = KNOWLEDGE_CATEGORIES.map((cat) => {
     const items = selectedFromCategory(cat, s.knowledge);
-    const other = s.knowledge_others?.[cat.key];
+    const other = cleanOther(s.knowledge_others?.[cat.key]);
     if (!items.length && !other) return "";
     const lines = items.map((i) => `  - ${i}`).join("\n");
     return `- **${cat.label}**\n${lines}${other ? `\n  - _Otros:_ ${other}` : ""}`;
@@ -346,18 +346,24 @@ export function generatePRD(s: SubmissionData): string {
     .filter(Boolean)
     .join("\n");
 
+  const featureKeys = selectedKeys(FEATURE_LABELS, s.features);
+  const websiteFeatures = featureKeys.filter(
+    (k) => !PAYMENT_FEATURE_KEYS.includes(k) && !AI_FEATURE_KEYS.includes(k),
+  );
   const featuresList =
-    selectedKeys(FEATURE_LABELS, s.features)
-      .map((k) => `- ${FEATURE_LABELS[k]}`)
-      .join("\n") || "- _Sin features seleccionadas._";
+    websiteFeatures.map((k) => `- ${FEATURE_LABELS[k]}`).join("\n") ||
+    "- _Sin features seleccionadas._";
 
-  const payments = selectedKeys(FEATURE_LABELS, s.features)
-    .filter((k) => PAYMENT_FEATURE_KEYS.includes(k))
-    .map((k) => FEATURE_LABELS[k]);
+  const paymentKeys = featureKeys.filter((k) => PAYMENT_FEATURE_KEYS.includes(k));
+  const primaryPayment = paymentKeys[0] ? PAYMENT_FEATURE_LABEL[paymentKeys[0]] : null;
+  const fallbackPayments = paymentKeys.slice(1).map((k) => PAYMENT_FEATURE_LABEL[k]);
 
-  const aiModules = selectedKeys(FEATURE_LABELS, s.features)
-    .filter((k) => AI_FEATURE_KEYS.includes(k))
-    .map((k) => FEATURE_LABELS[k]);
+  const aiModules = featureKeys.filter((k) => AI_FEATURE_KEYS.includes(k)).map((k) => FEATURE_LABELS[k]);
+  const hasPortal = !!s.features?.portal;
+  const hasAiChatbot = !!s.features?.ai_tax_chatbot;
+  const hasOcr = !!s.features?.ai_ocr;
+  const hasRag = hasAiChatbot || hasOcr;
+  const featuresOtherClean = cleanOther(s.features_other);
 
   return `# Product Requirements Document (PRD)
 ### Sitio Web Corporativo — ${s.firm_name}
@@ -378,8 +384,9 @@ export function generatePRD(s: SubmissionData): string {
 
 **${s.firm_name}** es un estudio de servicios contables y tributarios con operación en Chile. El presente documento consolida los requerimientos capturados durante el proceso de diagnóstico y establece las bases para el desarrollo de su plataforma digital corporativa.
 
-### 1.1 Propuesta de Valor
-${s.value_proposition ? `> ${s.value_proposition.replace(/\n/g, "\n> ")}` : "> _Pendiente de definición formal con el cliente._"}
+### 1.1 Propuesta de Valor (Enunciado Ejecutivo)
+
+${synthesizeValueProp(s.value_proposition, s.firm_name)}
 
 ### 1.2 Perfil de Marca y Objetivos
 
@@ -412,26 +419,48 @@ Cada segmento requiere una narrativa diferenciada en la home, testimoniales alin
 - **Blog / Recursos** — contenido tributario para SEO y captación
 - **Contacto** — formulario validado y datos corporativos
 
-### 3.2 Módulos Funcionales Requeridos
+### 3.2 Módulos Funcionales del Sitio
 ${featuresList}
-${s.features_other ? `\n**Requerimientos adicionales declarados por el cliente:**\n> ${s.features_other.replace(/\n/g, "\n> ")}\n` : ""}
+${featuresOtherClean ? `\n**Requerimientos adicionales declarados por el cliente:**\n> ${featuresOtherClean.replace(/\n/g, "\n> ")}\n` : ""}
 
-### 3.3 Áreas de Especialización a Comunicar
+### 3.3 Áreas de Especialización a Comunicar en el Sitio
+
+> Las siguientes especialidades corresponden a **contenido y estructura de páginas** dentro del sitio corporativo (secciones de "Servicios" y landings especializadas). No se implementan como módulos de software independientes.
+
 ${specialtiesBlocks || "- _No se declararon áreas de especialización._"}
+${hasPortal ? `
+### 3.4 Portal de Clientes — Especificación Técnica
 
+- **Almacenamiento:** Amazon S3 (bucket privado, versionado activado) con URLs firmadas de expiración corta.
+- **Cifrado:** AES-256 en reposo (SSE-S3 / SSE-KMS) y TLS 1.2+ en tránsito.
+- **Tamaño máximo por archivo:** 20 MB. Cargas mayores requieren subida multipart y aprobación del consultor.
+- **Tipos de archivo permitidos:** \`.pdf\`, \`.xml\`, \`.xlsx\`, \`.xls\`, \`.csv\`. Cualquier otro tipo es rechazado en cliente y validado nuevamente en servidor por content-type y magic bytes.
+- **Control de acceso:** cada archivo queda asociado al \`user_id\` del cliente; el consultor accede vía rol \`admin\` con RLS a nivel de base de datos.
+- **Auditoría:** log inmutable de subidas, descargas y eliminaciones con timestamp y actor.
+` : ""}${hasRag ? `
+### 3.5 Módulos de IA — Arquitectura RAG
+
+Los módulos${hasAiChatbot ? " **Asistente IA Tributario**" : ""}${hasAiChatbot && hasOcr ? " y" : ""}${hasOcr ? " **Clasificador OCR de Documentos**" : ""} se construyen sobre una arquitectura **Retrieval-Augmented Generation (RAG)**:
+
+- **Base de conocimiento vectorizada** con circulares del SII, oficios y resoluciones de la Dirección del Trabajo, actualizada periódicamente.
+- **Embeddings** generados con modelo multilingüe optimizado para español (dimensión ≥ 1024) y almacenados en índice vectorial gestionado.
+- **Ventana de contexto** limitada a fragmentos relevantes (top-k = 5) con citación obligatoria de la fuente normativa en la respuesta.
+- **Guardrails de PII:** los prompts y respuestas se sanean para eliminar RUT, direcciones, cuentas bancarias y correos antes de persistirse en logs.
+- **Retención de conversaciones:** máximo 30 días, con opción de opt-out por parte del cliente conforme a Ley 19.628.
+- **Fallback humano:** cuando el modelo no supera el umbral de confianza, la consulta se enruta al equipo del estudio.
+` : ""}
 ---
 
 ## 4. Integraciones
 
 ${
-  payments.length
-    ? `### 4.1 Pasarelas de Pago\n${payments.map((p) => `- ${p}`).join("\n")}\n\nCada pasarela requiere onboarding comercial con el proveedor por parte del cliente. El desarrollo cubre integración técnica, webhooks y confirmación de estado de pago.`
-    : "### 4.1 Pasarelas de Pago\n_No se solicitó integración de pagos._"
+  primaryPayment
+    ? `### 4.1 Pasarela de Pagos Principal\n\n- **Principal:** ${primaryPayment} — integración productiva completa (checkout, webhooks, conciliación de estados).\n${fallbackPayments.length ? `- **Fallback / secundarias:** ${fallbackPayments.join(", ")} — se documentan como opciones habilitables a futuro sin desarrollo adicional en esta fase.\n` : ""}\n> Se implementa **una sola integración productiva** para evitar duplicidad de esfuerzo. El onboarding comercial con el proveedor es responsabilidad del cliente.`
+    : "### 4.1 Pasarela de Pagos\n_No se solicitó integración de pagos._"
 }
-
 ${
   aiModules.length
-    ? `\n### 4.2 Módulos de Inteligencia Artificial\n${aiModules.map((m) => `- ${m}`).join("\n")}`
+    ? `\n### 4.2 Módulos de Inteligencia Artificial\n${aiModules.map((m) => `- ${m}`).join("\n")}\n\nVer §3.5 para especificación de arquitectura RAG.`
     : ""
 }
 
@@ -448,7 +477,7 @@ ${
 | Stack backend | TanStack Start (SSR) sobre edge runtime |
 | Base de datos | PostgreSQL gestionada |
 | Hosting | Edge con CDN global y HTTPS obligatorio |
-| Analítica | GA4 + eventos de conversión personalizados |
+${hasPortal ? "| Almacenamiento documental | Amazon S3 privado, AES-256, URLs firmadas |\n" : ""}${hasRag ? "| Índice vectorial IA | Vector DB gestionada + embeddings multilingües |\n" : ""}| Analítica | GA4 + eventos de conversión personalizados |
 | Idioma | Español (Chile) |
 
 ---
@@ -482,6 +511,7 @@ ${
 - Aprobación formal del cliente sobre home, servicios y contacto.
 `;
 }
+
 
 /* ---------------- AUTOMATION BLUEPRINT ---------------- */
 
