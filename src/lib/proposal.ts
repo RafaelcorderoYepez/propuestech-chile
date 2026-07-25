@@ -186,16 +186,48 @@ export const DEFAULT_ADJUSTMENTS: Required<Omit<Adjustments, "customLineItems" |
   itemOverrides: Record<string, number>;
 } = {
   base: 25,
-  perTaxModule: 5,
+  perTaxModule: 0, // Specialties are content within the corporate site, not billable modules.
   perBottleneck: 10,
   perAiFeature: 17,
-  perPaymentGateway: 8,
+  perPaymentGateway: 8, // Charged once for the primary gateway (see computePricing).
   perFeature: 12,
   discountPct: 0,
   retainerPct: 10,
   customLineItems: [],
   itemOverrides: {},
 };
+
+/* ---------------- TEXT HYGIENE ---------------- */
+
+const GENERIC_OTHER_PATTERNS = [
+  /^otros?$/i,
+  /^ninguno$/i,
+  /^n\/?a$/i,
+  /^no aplica$/i,
+  /^otros?\s+servicios?\s+tributarios?$/i,
+  /^otros?\s+.{0,3}$/i,
+];
+
+/** Returns cleaned text if user-provided content is meaningful, otherwise null. */
+export function cleanOther(input?: string | null): string | null {
+  if (!input) return null;
+  const t = input.trim();
+  if (t.length < 4) return null;
+  if (GENERIC_OTHER_PATTERNS.some((r) => r.test(t))) return null;
+  return t;
+}
+
+/** Synthesizes a raw value proposition into executive language for the PRD/Proposal. */
+export function synthesizeValueProp(raw?: string | null, firm = "el estudio"): string {
+  const t = (raw || "").trim();
+  if (!t) {
+    return `${firm} se posiciona como un partner estratégico para sus clientes, combinando rigor técnico, cumplimiento normativo chileno y una operación digital ágil. La propuesta de valor definitiva se consolidará en el discovery inicial.`;
+  }
+  // Normalize casing and closing punctuation for the fragment we quote.
+  const fragment = t.replace(/\s+/g, " ").replace(/[.;]+$/, "");
+  const lower = fragment.toLowerCase();
+  return `${firm} articula su propuesta de valor en torno a **${lower}**, capacidades que se traducen en un servicio contable y tributario de estándar profesional, con foco en la confianza del cliente, la trazabilidad de sus obligaciones ante el SII y la continuidad operativa de su negocio.`;
+}
 
 /* ---------------- PRICING ---------------- */
 
