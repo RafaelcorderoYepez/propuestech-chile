@@ -718,7 +718,7 @@ export function generateCommercialProposal(s: SubmissionData): string {
 
   const specialtiesBlocks = KNOWLEDGE_CATEGORIES.map((cat) => {
     const items = selectedFromCategory(cat, s.knowledge);
-    const other = s.knowledge_others?.[cat.key];
+    const other = cleanOther(s.knowledge_others?.[cat.key]);
     if (!items.length && !other) return "";
     const lines = items.map((i) => `  - ${i}`).join("\n");
     return `- **${cat.label}**\n${lines}${other ? `\n  - _Otros:_ ${other}` : ""}`;
@@ -729,9 +729,15 @@ export function generateCommercialProposal(s: SubmissionData): string {
   const bots = selectedKeys(BOTTLENECK_LABELS, s.bottlenecks)
     .map((k) => `  - ${BOTTLENECK_LABELS[k]}`)
     .join("\n");
+  const botsOtherClean = cleanOther(s.bottlenecks_other);
+  const siiClean = cleanOther(s.sii_invoice_handling);
+  const bankClean = cleanOther(s.bank_reconciliation);
+  const featuresOtherClean = cleanOther(s.features_other);
 
   const feats = selectedKeys(FEATURE_LABELS, s.features);
-  const payments = feats.filter((k) => PAYMENT_FEATURE_KEYS.includes(k)).map((k) => FEATURE_LABELS[k]);
+  const paymentKeys = feats.filter((k) => PAYMENT_FEATURE_KEYS.includes(k));
+  const primaryPayment = paymentKeys[0] ? PAYMENT_FEATURE_LABEL[paymentKeys[0]] : null;
+  const fallbackPayments = paymentKeys.slice(1).map((k) => PAYMENT_FEATURE_LABEL[k]);
   const ai = feats.filter((k) => AI_FEATURE_KEYS.includes(k)).map((k) => FEATURE_LABELS[k]);
   const website = feats
     .filter((k) => !PAYMENT_FEATURE_KEYS.includes(k) && !AI_FEATURE_KEYS.includes(k))
@@ -754,7 +760,9 @@ export function generateCommercialProposal(s: SubmissionData): string {
 
 ## 1. Resumen Ejecutivo
 
-> Presentamos una propuesta integral de transformación digital para **${s.firm_name}**, articulada sobre tres ejes: (i) una nueva **plataforma web corporativa** orientada a conversión, (ii) un programa de **automatización operativa** sobre los cuellos de botella declarados y (iii) la incorporación de **módulos de Inteligencia Artificial** aplicados al ámbito tributario chileno. El proyecto está diseñado para reducir carga operativa recurrente, elevar el estándar comercial del estudio frente a su público objetivo y consolidar una base tecnológica escalable a mediano plazo.
+${synthesizeValueProp(s.value_proposition, s.firm_name)}
+
+> Sobre esa base, presentamos una propuesta integral de transformación digital para **${s.firm_name}**, articulada en dos alcances claramente diferenciados: (i) el **Sitio Web Corporativo y Portal Cliente** —entregable inicial que sale a producción en el plazo comprometido— y (ii) un **roadmap modular de RPA, integraciones backend e IA aplicada**, ejecutable en fases posteriores según prioridad del cliente. El objetivo es elevar el estándar comercial del estudio, reducir carga operativa recurrente y consolidar una base tecnológica escalable a mediano plazo.
 
 ## 2. Objetivos de Negocio
 
@@ -765,29 +773,37 @@ export function generateCommercialProposal(s: SubmissionData): string {
 
 ## 3. Alcance del Trabajo
 
-### 3.1 Especialidades y Áreas Comunicadas en el Sitio
+### 3.1 Áreas de Especialización Comunicadas en el Sitio
+
+> Contenido y estructura de páginas dentro del sitio corporativo. No se cobran como módulos de software independientes.
+
 ${specialtiesBlocks || "- _No se declararon especialidades._"}
 
 ### 3.2 Cuellos de Botella Operacionales a Automatizar
 ${bots || "  - _Sin cuellos de botella declarados._"}
-${s.bottlenecks_other ? `  - _Otros:_ ${s.bottlenecks_other}\n` : ""}
+${botsOtherClean ? `  - _Otros:_ ${botsOtherClean}\n` : ""}
 ${
-  s.sii_invoice_handling || s.bank_reconciliation
+  siiClean || bankClean
     ? `\n**Flujos operativos actuales relevados con el cliente:**\n${
-        s.sii_invoice_handling ? `> **Facturas SII:** ${s.sii_invoice_handling}\n>\n` : ""
-      }${s.bank_reconciliation ? `> **Conciliación bancaria:** ${s.bank_reconciliation}\n` : ""}`
+        siiClean ? `> **Facturas SII:** ${siiClean}\n>\n` : ""
+      }${bankClean ? `> **Conciliación bancaria:** ${bankClean}\n` : ""}`
     : ""
 }
 
 ### 3.3 Funcionalidades del Sitio Web
 ${website.length ? website.map((f) => `- ${f}`).join("\n") : "- _Sin funcionalidades adicionales._"}
 
-### 3.4 Pasarelas de Pago
-${payments.length ? payments.map((p) => `- ${p}`).join("\n") : "- _No se incluyen pasarelas de pago._"}
+### 3.4 Pasarela de Pagos
+${
+  primaryPayment
+    ? `- **Principal (integración productiva):** ${primaryPayment}\n${fallbackPayments.length ? `- **Fallback / opciones documentadas:** ${fallbackPayments.join(", ")}\n` : ""}\n> Se integra **una sola pasarela productiva** para evitar duplicidad de esfuerzo y costos de mantenimiento. Las opciones fallback quedan documentadas para habilitación futura sin desarrollo adicional en esta fase.`
+    : "- _No se incluyen pasarelas de pago._"
+}
 
 ### 3.5 Módulos de Inteligencia Artificial
 ${ai.length ? ai.map((m) => `- ${m}`).join("\n") : "- _No se incluyen módulos IA._"}
-${s.features_other ? `\n### 3.6 Requerimientos Adicionales\n> ${s.features_other.replace(/\n/g, "\n> ")}\n` : ""}
+${featuresOtherClean ? `\n### 3.6 Requerimientos Adicionales\n> ${featuresOtherClean.replace(/\n/g, "\n> ")}\n` : ""}
+
 
 ## 4. Entregables Técnicos
 
