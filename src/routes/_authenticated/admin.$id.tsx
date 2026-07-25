@@ -255,11 +255,12 @@ function SubmissionDetail() {
             <h3 className="font-semibold mb-4">Motor de Precios (UF)</h3>
             <div className="grid sm:grid-cols-2 gap-4 mb-4">
               <NumField label="Base Sitio Web" value={adj.base ?? 25} onChange={(v) => setAdj({ ...adj, base: v })} />
-              <NumField label="Por especialidad" value={adj.perTaxModule ?? 5} onChange={(v) => setAdj({ ...adj, perTaxModule: v })} />
+              <NumField label="Por especialidad (contenido del sitio, no billable)" value={adj.perTaxModule ?? 0} onChange={(v) => setAdj({ ...adj, perTaxModule: v })} />
               <NumField label="Por automatización" value={adj.perBottleneck ?? 10} onChange={(v) => setAdj({ ...adj, perBottleneck: v })} />
               <NumField label="Por módulo IA" value={adj.perAiFeature ?? 17} onChange={(v) => setAdj({ ...adj, perAiFeature: v })} />
-              <NumField label="Por pasarela de pago" value={adj.perPaymentGateway ?? 8} onChange={(v) => setAdj({ ...adj, perPaymentGateway: v })} />
+              <NumField label="Pasarela de pagos (única)" value={adj.perPaymentGateway ?? 8} onChange={(v) => setAdj({ ...adj, perPaymentGateway: v })} />
               <NumField label="Por feature web" value={adj.perFeature ?? 12} onChange={(v) => setAdj({ ...adj, perFeature: v })} />
+
             </div>
 
             <div className="space-y-4 pt-2 border-t">
