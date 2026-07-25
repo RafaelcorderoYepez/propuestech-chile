@@ -518,21 +518,42 @@ ${hasPortal ? "| Almacenamiento documental | Amazon S3 privado, AES-256, URLs fi
 export function generateAutomationBlueprint(s: SubmissionData): string {
   const bots = selectedKeys(BOTTLENECK_LABELS, s.bottlenecks);
   const specialties = KNOWLEDGE_CATEGORIES.map((c) => selectedFromCategory(c, s.knowledge)).flat();
+  const botsOtherClean = cleanOther(s.bottlenecks_other);
+  const siiClean = cleanOther(s.sii_invoice_handling);
+  const bankClean = cleanOther(s.bank_reconciliation);
 
-  const blocks = bots
-    .map((b, i) => {
-      const sol = solutionFor(b);
-      return `### ${i + 1}. ${BOTTLENECK_LABELS[b]}
+  const hasPortal = !!s.features?.portal;
+  const hasBooking = !!s.features?.booking;
+  const hasAiChatbot = !!s.features?.ai_tax_chatbot;
+
+  const renderBot = (b: string, i: number) => {
+    const sol = solutionFor(b);
+    return `### ${i + 1}. ${BOTTLENECK_LABELS[b]}
 - **Solución propuesta:** ${sol.title}
 - **Herramientas / stack:** ${sol.tools}
-- **Ahorro estimado:** ${sol.savings}`;
-    })
-    .join("\n\n");
+- **Ahorro estimado:** ${sol.savings}
+- **Prerrequisitos:** ${sol.prereq}`;
+  };
+
+  const coreBots = bots.filter((b) => solutionFor(b).scope === "core");
+  const backendBots = bots.filter((b) => solutionFor(b).scope === "backend");
+
+  const coreWebItems: string[] = [];
+  if (hasPortal) coreWebItems.push("**Portal de Clientes** — carga y consulta de documentos (S3, AES-256, límites de tipo y tamaño; ver PRD §3.4).");
+  if (hasBooking) coreWebItems.push("**Agendamiento de citas** — calendario en línea integrado al sitio con confirmaciones por email.");
+  if (hasAiChatbot) coreWebItems.push("**Chatbot FAQ Tributario (RAG)** — asistente conversacional acotado a preguntas frecuentes y normativa pública (ver PRD §3.5).");
+  const coreWebBlock =
+    (coreWebItems.length ? coreWebItems.map((x) => `- ${x}`).join("\n") + "\n\n" : "") +
+    (coreBots.length ? coreBots.map(renderBot).join("\n\n") : (coreWebItems.length ? "" : "_Sin automatizaciones de alcance web en esta iteración._"));
+
+  const backendBlock = backendBots.length
+    ? backendBots.map(renderBot).join("\n\n")
+    : "_Sin automatizaciones backend / RPA solicitadas en esta iteración._";
 
   return `# Automation Blueprint
 ### Diagnóstico Operacional — ${s.firm_name}
 
-> **Objetivo del documento.** Consolidar cuellos de botella operativos identificados y proponer una arquitectura de automatización priorizada por impacto y esfuerzo.
+> **Objetivo del documento.** Consolidar cuellos de botella operativos identificados y proponer una arquitectura de automatización priorizada por impacto y esfuerzo, **separando claramente** los entregables que forman parte del sitio web/portal (alcance inicial) de los proyectos de RPA e integraciones backend (roadmap posterior).
 
 ---
 
@@ -543,21 +564,43 @@ El estudio **${s.firm_name}** presenta **${bots.length}** cuellos de botella ope
 ### 1.1 Flujos operativos declarados
 
 **Recepción de facturas / boletas del SII:**
-${s.sii_invoice_handling ? `> ${s.sii_invoice_handling.replace(/\n/g, "\n> ")}` : "> _No declarado._"}
+${siiClean ? `> ${siiClean.replace(/\n/g, "\n> ")}` : "> _No declarado._"}
 
 **Conciliación bancaria:**
-${s.bank_reconciliation ? `> ${s.bank_reconciliation.replace(/\n/g, "\n> ")}` : "> _No declarado._"}
+${bankClean ? `> ${bankClean.replace(/\n/g, "\n> ")}` : "> _No declarado._"}
 
 ---
 
-## 2. Automatizaciones Recomendadas
+## 2. Alcance 1 — Sitio Web & Portal Cliente (Core Web)
 
-${blocks || "_No se identificaron cuellos de botella para automatizar en esta iteración._"}
-${s.bottlenecks_other ? `\n\n### Cuellos de botella adicionales declarados\n> ${s.bottlenecks_other.replace(/\n/g, "\n> ")}\n` : ""}
+> Entregables que **forman parte de la puesta en marcha del sitio corporativo** y del portal público del cliente. Se implementan en la primera fase del proyecto y no dependen de integraciones con terceros críticos.
+
+${coreWebBlock}
 
 ---
 
-## 3. Arquitectura Objetivo
+## 3. Alcance 2 — Transformación Digital / RPA & Integraciones Backend
+
+> Entregables que **se ejecutan como proyectos independientes y posteriores al go-live del sitio corporativo**. Cada uno tiene prerrequisitos técnicos y comerciales que deben resolverse antes del kickoff respectivo.
+
+${backendBlock}
+${botsOtherClean ? `\n### Cuellos de botella adicionales declarados\n> ${botsOtherClean.replace(/\n/g, "\n> ")}\n` : ""}
+
+### 3.1 Prerrequisitos Técnicos Consolidados
+
+| Integración | Requisito | Responsable |
+|---|---|---|
+| **SII (DTE / F29 / Boletas)** | Certificado Digital vigente (\`.pfx\`) del representante legal, con clave, cargado en bóveda segura del proyecto. | Cliente |
+| **ERP contable** (Softland, Nubox, Defontana, etc.) | Licencia activa con módulo API habilitado y credenciales de servicio dedicadas. | Cliente |
+| **Conciliación bancaria** (Fintoc / Belvo) | Suscripción activa con el proveedor y consentimiento firmado del titular de las cuentas. | Cliente |
+| **Previred / Dirección del Trabajo** | Credenciales institucionales vigentes y RUT autorizado para automatización. | Cliente |
+| **WhatsApp Business** | Cuenta WhatsApp Business API aprobada por Meta y proveedor BSP (Twilio, Gupshup, 360dialog). | Cliente / Consultor |
+
+> Sin estos prerrequisitos, el sprint correspondiente no puede iniciarse. El consultor apoya en la gestión, pero los contratos y credenciales son titularidad del cliente.
+
+---
+
+## 4. Arquitectura Objetivo
 
 \`\`\`
       ┌────────────┐        ┌─────────────────┐        ┌───────────────┐
@@ -577,58 +620,81 @@ ${s.bottlenecks_other ? `\n\n### Cuellos de botella adicionales declarados\n> ${
 
 ---
 
-## 4. Fases de Implementación
+## 5. Roadmap por Fases
 
-| Fase | Duración | Alcance |
-|---|---|---|
-| **Fase 1 — Fundamentos** | Semanas 1–3 | Conexión SII, ingesta automática de DTE, base de datos y pipelines. |
-| **Fase 2 — Cliente 360** | Semanas 4–6 | Portal de clientes, notificaciones y recordatorios automáticos. |
-| **Fase 3 — Inteligencia** | Semanas 7–10 | Módulos IA, OCR y clasificación documental. |
-| **Fase 4 — Adopción** | Semanas 11–12 | QA, hardening, capacitación al equipo y handoff. |
+> Cada fase de RPA es un **proyecto modular independiente** que se contrata y ejecuta después del go-live del sitio corporativo. El cliente puede priorizar, aplazar o descartar cualquier fase sin afectar el sitio en producción.
+
+| Fase | Momento | Alcance | Requiere |
+|---|---|---|---|
+| **Fase 0 — Sitio Corporativo & Portal** | Kickoff → go-live | Sitio web, portal cliente, chatbot FAQ, agendamiento. | Contenido y dominio del cliente. |
+| **Fase 1 — Integración SII** | +4 a 6 semanas post go-live | RPA descarga DTE, ingesta automatizada y tablero de facturas. | Certificado \`.pfx\` vigente. |
+| **Fase 2 — Conciliación Bancaria** | +4 a 6 semanas | Conectores Fintoc/Belvo + motor de matching. | Suscripción Fintoc/Belvo y consentimiento del titular. |
+| **Fase 3 — ERP & Remuneraciones** | +6 a 8 semanas | Conector ERP contable y automatización Previred/DT. | API ERP habilitada, credenciales Previred. |
+| **Fase 4 — IA Documental** | +4 a 6 semanas | OCR + clasificador de documentos con guardrails de PII. | Volumen histórico mínimo para calibración. |
+| **Fase 5 — Adopción & Optimización** | Continuo | QA, hardening, capacitación y mejoras evolutivas. | Retainer mensual activo. |
 `;
 }
 
 function solutionFor(k: string) {
-  const map: Record<string, { title: string; tools: string; savings: string }> = {
+  const map: Record<
+    string,
+    { title: string; tools: string; savings: string; scope: "core" | "backend"; prereq: string }
+  > = {
     sii_ingestion: {
       title: "RPA + API SII para descarga automatizada de DTE (facturas, boletas, notas).",
       tools: "n8n / Python + API pública SII + almacenamiento estructurado.",
       savings: "8 – 12 hrs / semana",
+      scope: "backend",
+      prereq: "Certificado Digital (.pfx) vigente del representante legal.",
     },
     excel_entry: {
       title: "OCR + validación automática con carga directa al ERP contable.",
       tools: "AI OCR + reglas de mapeo + conector ERP (Softland / Nubox / Defontana).",
       savings: "10 – 15 hrs / semana",
+      scope: "backend",
+      prereq: "Licencia ERP con API habilitada y credenciales de servicio.",
     },
     chasing_clients: {
       title: "Portal de clientes con recordatorios multicanal (Email + WhatsApp).",
       tools: "Portal web + Twilio / WhatsApp Cloud API + workflow programado.",
       savings: "6 – 8 hrs / semana",
+      scope: "core",
+      prereq: "Cuenta WhatsApp Business API aprobada por Meta (para el canal WA).",
     },
     manual_payroll: {
       title: "Motor de cálculo de remuneraciones e integración Previred / DT.",
       tools: "API Previred + workflow automatizado + validación paramétrica.",
       savings: "5 – 10 hrs / mes",
+      scope: "backend",
+      prereq: "Credenciales institucionales Previred/DT vigentes.",
     },
     repetitive_faqs: {
-      title: "Chatbot IA tributario entrenado con normativa chilena (SII, DT, CMF).",
+      title: "Chatbot IA tributario (FAQ) entrenado con normativa chilena pública (SII, DT, CMF).",
       tools: "LLM + RAG sobre base normativa + control de tono corporativo.",
       savings: "5 – 7 hrs / semana",
+      scope: "core",
+      prereq: "Corpus inicial de preguntas frecuentes del estudio (~50 Q&A).",
     },
     bank_reconciliation: {
       title: "Conciliación bancaria automatizada con matching por regla e IA.",
       tools: "Conectores bancarios (Fintoc / Belvo) + motor de matching.",
       savings: "6 – 10 hrs / semana",
+      scope: "backend",
+      prereq: "Suscripción Fintoc/Belvo activa + consentimiento del titular de las cuentas.",
     },
     payment_reminders: {
       title: "Cobranza automática con seguimiento por cliente y estado de pago.",
       tools: "CRM ligero + envíos programados + integración pasarela de pagos.",
       savings: "3 – 5 hrs / semana",
+      scope: "backend",
+      prereq: "Cartera de clientes normalizada y pasarela de pagos productiva.",
     },
     send_payslips: {
       title: "Envío automatizado de liquidaciones firmadas al correo del trabajador.",
       tools: "Generación PDF + firma electrónica + envío transaccional.",
       savings: "2 – 4 hrs / mes",
+      scope: "backend",
+      prereq: "Fuente de datos de nómina (ERP o planilla estandarizada) + proveedor de firma electrónica.",
     },
   };
   return (
@@ -636,9 +702,12 @@ function solutionFor(k: string) {
       title: "Automatización a definir en discovery técnico.",
       tools: "Por definir.",
       savings: "Por estimar.",
+      scope: "backend" as const,
+      prereq: "Por definir en discovery.",
     }
   );
 }
+
 
 /* ---------------- COMMERCIAL PROPOSAL ---------------- */
 
