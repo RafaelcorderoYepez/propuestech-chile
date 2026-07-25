@@ -34,8 +34,8 @@ export const Route = createFileRoute("/")({
     meta: [
       { title: "Diagnóstico Tecnológico para Contadores | Chile" },
       { name: "description", content: "Descubra qué automatizaciones e integraciones tecnológicas pueden acelerar su estudio contable en Chile. Diagnóstico gratuito y propuesta personalizada en 48 horas." },
-      { property: "og:title", content: "Diagnóstico Tecnológico para Contadores en Chile" },
-      { property: "og:description", content: "Automatice SII, F29, remuneraciones y más. Diagnóstico gratuito y propuesta personalizada." },
+      { property: "og:title", content: "Diagnóstico Tecnológico para Contadores | Chile" },
+      { property: "og:description", content: "Descubra qué automatizaciones e integraciones tecnológicas pueden acelerar su estudio contable en Chile. Diagnóstico gratuito y propuesta personalizada en 48 horas." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
