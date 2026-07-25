@@ -326,8 +326,10 @@ function formatAudience(s: SubmissionData): string {
   const list = (s.audience || []).filter((a) => a && a !== "Otros");
   const parts: string[] = [];
   if (list.length) parts.push(list.join(", "));
-  if (s.audience_other) parts.push(`Otros: ${s.audience_other}`);
-  if (s.target_audience) parts.push(s.target_audience);
+  const otherClean = cleanOther(s.audience_other);
+  if (otherClean) parts.push(`Otros: ${otherClean}`);
+  const targetClean = cleanOther(s.target_audience);
+  if (targetClean) parts.push(targetClean);
   return parts.join(" · ") || "—";
 }
 
