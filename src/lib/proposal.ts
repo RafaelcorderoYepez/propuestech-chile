@@ -241,19 +241,10 @@ export function computePricing(s: SubmissionData) {
     amount: override(adj, "base", adj.base),
   });
 
-  // Specialties → per selected option, grouped visually by category
-  KNOWLEDGE_CATEGORIES.forEach((cat) => {
-    Object.entries(cat.options).forEach(([opt, label]) => {
-      const key = `${cat.key}__${opt}`;
-      if (s.knowledge?.[key]) {
-        items.push({
-          key: `k_${key}`,
-          label: `Módulo ${cat.label}: ${label}`,
-          amount: override(adj, `k_${key}`, adj.perTaxModule),
-        });
-      }
-    });
-  });
+  // Specialties → text content of the corporate site, NOT billable modules.
+  // We intentionally skip line items for KNOWLEDGE_CATEGORIES here; they are
+  // absorbed by "Sitio Web Corporativo Base". Historical `k_*` overrides can be
+  // preserved via customLineItems if the consultant wants to re-add them.
 
   Object.entries(BOTTLENECK_LABELS).forEach(([k, label]) => {
     if (s.bottlenecks?.[k]) {
@@ -265,19 +256,38 @@ export function computePricing(s: SubmissionData) {
     }
   });
 
+  // Payment gateways → consolidate into a SINGLE "Pasarela de Pagos Principal"
+  // line to avoid billing duplicate integration effort. The first selected
+  // gateway is used as the recommended primary; others are treated as fallback.
+  const selectedPayments = PAYMENT_FEATURE_KEYS.filter((k) => s.features?.[k]);
+  if (selectedPayments.length > 0) {
+    const primaryKey = selectedPayments[0];
+    const primaryLabel = PAYMENT_FEATURE_LABEL[primaryKey];
+    const label =
+      selectedPayments.length === 1
+        ? `Pasarela de Pagos Principal: ${primaryLabel}`
+        : `Pasarela de Pagos Principal: ${primaryLabel} (${selectedPayments.length - 1} adicional${selectedPayments.length > 2 ? "es" : ""} como fallback)`;
+    items.push({
+      key: "f_payment_gateway",
+      label,
+      amount: override(adj, "f_payment_gateway", adj.perPaymentGateway),
+    });
+  }
+
+  // Non-payment features (web features + AI modules).
   Object.entries(FEATURE_LABELS).forEach(([k, label]) => {
-    if (s.features?.[k]) {
-      const isAI = AI_FEATURE_KEYS.includes(k);
-      const isPayment = PAYMENT_FEATURE_KEYS.includes(k);
-      const base = isAI ? adj.perAiFeature : isPayment ? adj.perPaymentGateway : adj.perFeature;
-      const prefix = isAI ? "Módulo IA" : isPayment ? "Pasarela de Pagos" : "Feature";
-      items.push({
-        key: `f_${k}`,
-        label: `${prefix}: ${label}`,
-        amount: override(adj, `f_${k}`, base),
-      });
-    }
+    if (!s.features?.[k]) return;
+    if (PAYMENT_FEATURE_KEYS.includes(k)) return; // handled above
+    const isAI = AI_FEATURE_KEYS.includes(k);
+    const base = isAI ? adj.perAiFeature : adj.perFeature;
+    const prefix = isAI ? "Módulo IA" : "Feature";
+    items.push({
+      key: `f_${k}`,
+      label: `${prefix}: ${label}`,
+      amount: override(adj, `f_${k}`, base),
+    });
   });
+
 
   adj.customLineItems.forEach((it, idx) => {
     items.push({ key: `custom_${idx}`, label: it.label, amount: it.amount });
