@@ -186,16 +186,48 @@ export const DEFAULT_ADJUSTMENTS: Required<Omit<Adjustments, "customLineItems" |
   itemOverrides: Record<string, number>;
 } = {
   base: 25,
-  perTaxModule: 5,
+  perTaxModule: 0, // Specialties are content within the corporate site, not billable modules.
   perBottleneck: 10,
   perAiFeature: 17,
-  perPaymentGateway: 8,
+  perPaymentGateway: 8, // Charged once for the primary gateway (see computePricing).
   perFeature: 12,
   discountPct: 0,
   retainerPct: 10,
   customLineItems: [],
   itemOverrides: {},
 };
+
+/* ---------------- TEXT HYGIENE ---------------- */
+
+const GENERIC_OTHER_PATTERNS = [
+  /^otros?$/i,
+  /^ninguno$/i,
+  /^n\/?a$/i,
+  /^no aplica$/i,
+  /^otros?\s+servicios?\s+tributarios?$/i,
+  /^otros?\s+.{0,3}$/i,
+];
+
+/** Returns cleaned text if user-provided content is meaningful, otherwise null. */
+export function cleanOther(input?: string | null): string | null {
+  if (!input) return null;
+  const t = input.trim();
+  if (t.length < 4) return null;
+  if (GENERIC_OTHER_PATTERNS.some((r) => r.test(t))) return null;
+  return t;
+}
+
+/** Synthesizes a raw value proposition into executive language for the PRD/Proposal. */
+export function synthesizeValueProp(raw?: string | null, firm = "el estudio"): string {
+  const t = (raw || "").trim();
+  if (!t) {
+    return `${firm} se posiciona como un partner estratégico para sus clientes, combinando rigor técnico, cumplimiento normativo chileno y una operación digital ágil. La propuesta de valor definitiva se consolidará en el discovery inicial.`;
+  }
+  // Normalize casing and closing punctuation for the fragment we quote.
+  const fragment = t.replace(/\s+/g, " ").replace(/[.;]+$/, "");
+  const lower = fragment.toLowerCase();
+  return `${firm} articula su propuesta de valor en torno a **${lower}**, capacidades que se traducen en un servicio contable y tributario de estándar profesional, con foco en la confianza del cliente, la trazabilidad de sus obligaciones ante el SII y la continuidad operativa de su negocio.`;
+}
 
 /* ---------------- PRICING ---------------- */
 
@@ -209,19 +241,10 @@ export function computePricing(s: SubmissionData) {
     amount: override(adj, "base", adj.base),
   });
 
-  // Specialties → per selected option, grouped visually by category
-  KNOWLEDGE_CATEGORIES.forEach((cat) => {
-    Object.entries(cat.options).forEach(([opt, label]) => {
-      const key = `${cat.key}__${opt}`;
-      if (s.knowledge?.[key]) {
-        items.push({
-          key: `k_${key}`,
-          label: `Módulo ${cat.label}: ${label}`,
-          amount: override(adj, `k_${key}`, adj.perTaxModule),
-        });
-      }
-    });
-  });
+  // Specialties → text content of the corporate site, NOT billable modules.
+  // We intentionally skip line items for KNOWLEDGE_CATEGORIES here; they are
+  // absorbed by "Sitio Web Corporativo Base". Historical `k_*` overrides can be
+  // preserved via customLineItems if the consultant wants to re-add them.
 
   Object.entries(BOTTLENECK_LABELS).forEach(([k, label]) => {
     if (s.bottlenecks?.[k]) {
@@ -233,19 +256,38 @@ export function computePricing(s: SubmissionData) {
     }
   });
 
+  // Payment gateways → consolidate into a SINGLE "Pasarela de Pagos Principal"
+  // line to avoid billing duplicate integration effort. The first selected
+  // gateway is used as the recommended primary; others are treated as fallback.
+  const selectedPayments = PAYMENT_FEATURE_KEYS.filter((k) => s.features?.[k]);
+  if (selectedPayments.length > 0) {
+    const primaryKey = selectedPayments[0];
+    const primaryLabel = PAYMENT_FEATURE_LABEL[primaryKey];
+    const label =
+      selectedPayments.length === 1
+        ? `Pasarela de Pagos Principal: ${primaryLabel}`
+        : `Pasarela de Pagos Principal: ${primaryLabel} (${selectedPayments.length - 1} adicional${selectedPayments.length > 2 ? "es" : ""} como fallback)`;
+    items.push({
+      key: "f_payment_gateway",
+      label,
+      amount: override(adj, "f_payment_gateway", adj.perPaymentGateway),
+    });
+  }
+
+  // Non-payment features (web features + AI modules).
   Object.entries(FEATURE_LABELS).forEach(([k, label]) => {
-    if (s.features?.[k]) {
-      const isAI = AI_FEATURE_KEYS.includes(k);
-      const isPayment = PAYMENT_FEATURE_KEYS.includes(k);
-      const base = isAI ? adj.perAiFeature : isPayment ? adj.perPaymentGateway : adj.perFeature;
-      const prefix = isAI ? "Módulo IA" : isPayment ? "Pasarela de Pagos" : "Feature";
-      items.push({
-        key: `f_${k}`,
-        label: `${prefix}: ${label}`,
-        amount: override(adj, `f_${k}`, base),
-      });
-    }
+    if (!s.features?.[k]) return;
+    if (PAYMENT_FEATURE_KEYS.includes(k)) return; // handled above
+    const isAI = AI_FEATURE_KEYS.includes(k);
+    const base = isAI ? adj.perAiFeature : adj.perFeature;
+    const prefix = isAI ? "Módulo IA" : "Feature";
+    items.push({
+      key: `f_${k}`,
+      label: `${prefix}: ${label}`,
+      amount: override(adj, `f_${k}`, base),
+    });
   });
+
 
   adj.customLineItems.forEach((it, idx) => {
     items.push({ key: `custom_${idx}`, label: it.label, amount: it.amount });
@@ -284,8 +326,10 @@ function formatAudience(s: SubmissionData): string {
   const list = (s.audience || []).filter((a) => a && a !== "Otros");
   const parts: string[] = [];
   if (list.length) parts.push(list.join(", "));
-  if (s.audience_other) parts.push(`Otros: ${s.audience_other}`);
-  if (s.target_audience) parts.push(s.target_audience);
+  const otherClean = cleanOther(s.audience_other);
+  if (otherClean) parts.push(`Otros: ${otherClean}`);
+  const targetClean = cleanOther(s.target_audience);
+  if (targetClean) parts.push(targetClean);
   return parts.join(" · ") || "—";
 }
 
@@ -294,7 +338,7 @@ function formatAudience(s: SubmissionData): string {
 export function generatePRD(s: SubmissionData): string {
   const specialtiesBlocks = KNOWLEDGE_CATEGORIES.map((cat) => {
     const items = selectedFromCategory(cat, s.knowledge);
-    const other = s.knowledge_others?.[cat.key];
+    const other = cleanOther(s.knowledge_others?.[cat.key]);
     if (!items.length && !other) return "";
     const lines = items.map((i) => `  - ${i}`).join("\n");
     return `- **${cat.label}**\n${lines}${other ? `\n  - _Otros:_ ${other}` : ""}`;
@@ -302,18 +346,24 @@ export function generatePRD(s: SubmissionData): string {
     .filter(Boolean)
     .join("\n");
 
+  const featureKeys = selectedKeys(FEATURE_LABELS, s.features);
+  const websiteFeatures = featureKeys.filter(
+    (k) => !PAYMENT_FEATURE_KEYS.includes(k) && !AI_FEATURE_KEYS.includes(k),
+  );
   const featuresList =
-    selectedKeys(FEATURE_LABELS, s.features)
-      .map((k) => `- ${FEATURE_LABELS[k]}`)
-      .join("\n") || "- _Sin features seleccionadas._";
+    websiteFeatures.map((k) => `- ${FEATURE_LABELS[k]}`).join("\n") ||
+    "- _Sin features seleccionadas._";
 
-  const payments = selectedKeys(FEATURE_LABELS, s.features)
-    .filter((k) => PAYMENT_FEATURE_KEYS.includes(k))
-    .map((k) => FEATURE_LABELS[k]);
+  const paymentKeys = featureKeys.filter((k) => PAYMENT_FEATURE_KEYS.includes(k));
+  const primaryPayment = paymentKeys[0] ? PAYMENT_FEATURE_LABEL[paymentKeys[0]] : null;
+  const fallbackPayments = paymentKeys.slice(1).map((k) => PAYMENT_FEATURE_LABEL[k]);
 
-  const aiModules = selectedKeys(FEATURE_LABELS, s.features)
-    .filter((k) => AI_FEATURE_KEYS.includes(k))
-    .map((k) => FEATURE_LABELS[k]);
+  const aiModules = featureKeys.filter((k) => AI_FEATURE_KEYS.includes(k)).map((k) => FEATURE_LABELS[k]);
+  const hasPortal = !!s.features?.portal;
+  const hasAiChatbot = !!s.features?.ai_tax_chatbot;
+  const hasOcr = !!s.features?.ai_ocr;
+  const hasRag = hasAiChatbot || hasOcr;
+  const featuresOtherClean = cleanOther(s.features_other);
 
   return `# Product Requirements Document (PRD)
 ### Sitio Web Corporativo — ${s.firm_name}
@@ -334,8 +384,9 @@ export function generatePRD(s: SubmissionData): string {
 
 **${s.firm_name}** es un estudio de servicios contables y tributarios con operación en Chile. El presente documento consolida los requerimientos capturados durante el proceso de diagnóstico y establece las bases para el desarrollo de su plataforma digital corporativa.
 
-### 1.1 Propuesta de Valor
-${s.value_proposition ? `> ${s.value_proposition.replace(/\n/g, "\n> ")}` : "> _Pendiente de definición formal con el cliente._"}
+### 1.1 Propuesta de Valor (Enunciado Ejecutivo)
+
+${synthesizeValueProp(s.value_proposition, s.firm_name)}
 
 ### 1.2 Perfil de Marca y Objetivos
 
@@ -368,26 +419,48 @@ Cada segmento requiere una narrativa diferenciada en la home, testimoniales alin
 - **Blog / Recursos** — contenido tributario para SEO y captación
 - **Contacto** — formulario validado y datos corporativos
 
-### 3.2 Módulos Funcionales Requeridos
+### 3.2 Módulos Funcionales del Sitio
 ${featuresList}
-${s.features_other ? `\n**Requerimientos adicionales declarados por el cliente:**\n> ${s.features_other.replace(/\n/g, "\n> ")}\n` : ""}
+${featuresOtherClean ? `\n**Requerimientos adicionales declarados por el cliente:**\n> ${featuresOtherClean.replace(/\n/g, "\n> ")}\n` : ""}
 
-### 3.3 Áreas de Especialización a Comunicar
+### 3.3 Áreas de Especialización a Comunicar en el Sitio
+
+> Las siguientes especialidades corresponden a **contenido y estructura de páginas** dentro del sitio corporativo (secciones de "Servicios" y landings especializadas). No se implementan como módulos de software independientes.
+
 ${specialtiesBlocks || "- _No se declararon áreas de especialización._"}
+${hasPortal ? `
+### 3.4 Portal de Clientes — Especificación Técnica
 
+- **Almacenamiento:** Amazon S3 (bucket privado, versionado activado) con URLs firmadas de expiración corta.
+- **Cifrado:** AES-256 en reposo (SSE-S3 / SSE-KMS) y TLS 1.2+ en tránsito.
+- **Tamaño máximo por archivo:** 20 MB. Cargas mayores requieren subida multipart y aprobación del consultor.
+- **Tipos de archivo permitidos:** \`.pdf\`, \`.xml\`, \`.xlsx\`, \`.xls\`, \`.csv\`. Cualquier otro tipo es rechazado en cliente y validado nuevamente en servidor por content-type y magic bytes.
+- **Control de acceso:** cada archivo queda asociado al \`user_id\` del cliente; el consultor accede vía rol \`admin\` con RLS a nivel de base de datos.
+- **Auditoría:** log inmutable de subidas, descargas y eliminaciones con timestamp y actor.
+` : ""}${hasRag ? `
+### 3.5 Módulos de IA — Arquitectura RAG
+
+Los módulos${hasAiChatbot ? " **Asistente IA Tributario**" : ""}${hasAiChatbot && hasOcr ? " y" : ""}${hasOcr ? " **Clasificador OCR de Documentos**" : ""} se construyen sobre una arquitectura **Retrieval-Augmented Generation (RAG)**:
+
+- **Base de conocimiento vectorizada** con circulares del SII, oficios y resoluciones de la Dirección del Trabajo, actualizada periódicamente.
+- **Embeddings** generados con modelo multilingüe optimizado para español (dimensión ≥ 1024) y almacenados en índice vectorial gestionado.
+- **Ventana de contexto** limitada a fragmentos relevantes (top-k = 5) con citación obligatoria de la fuente normativa en la respuesta.
+- **Guardrails de PII:** los prompts y respuestas se sanean para eliminar RUT, direcciones, cuentas bancarias y correos antes de persistirse en logs.
+- **Retención de conversaciones:** máximo 30 días, con opción de opt-out por parte del cliente conforme a Ley 19.628.
+- **Fallback humano:** cuando el modelo no supera el umbral de confianza, la consulta se enruta al equipo del estudio.
+` : ""}
 ---
 
 ## 4. Integraciones
 
 ${
-  payments.length
-    ? `### 4.1 Pasarelas de Pago\n${payments.map((p) => `- ${p}`).join("\n")}\n\nCada pasarela requiere onboarding comercial con el proveedor por parte del cliente. El desarrollo cubre integración técnica, webhooks y confirmación de estado de pago.`
-    : "### 4.1 Pasarelas de Pago\n_No se solicitó integración de pagos._"
+  primaryPayment
+    ? `### 4.1 Pasarela de Pagos Principal\n\n- **Principal:** ${primaryPayment} — integración productiva completa (checkout, webhooks, conciliación de estados).\n${fallbackPayments.length ? `- **Fallback / secundarias:** ${fallbackPayments.join(", ")} — se documentan como opciones habilitables a futuro sin desarrollo adicional en esta fase.\n` : ""}\n> Se implementa **una sola integración productiva** para evitar duplicidad de esfuerzo. El onboarding comercial con el proveedor es responsabilidad del cliente.`
+    : "### 4.1 Pasarela de Pagos\n_No se solicitó integración de pagos._"
 }
-
 ${
   aiModules.length
-    ? `\n### 4.2 Módulos de Inteligencia Artificial\n${aiModules.map((m) => `- ${m}`).join("\n")}`
+    ? `\n### 4.2 Módulos de Inteligencia Artificial\n${aiModules.map((m) => `- ${m}`).join("\n")}\n\nVer §3.5 para especificación de arquitectura RAG.`
     : ""
 }
 
@@ -404,7 +477,7 @@ ${
 | Stack backend | TanStack Start (SSR) sobre edge runtime |
 | Base de datos | PostgreSQL gestionada |
 | Hosting | Edge con CDN global y HTTPS obligatorio |
-| Analítica | GA4 + eventos de conversión personalizados |
+${hasPortal ? "| Almacenamiento documental | Amazon S3 privado, AES-256, URLs firmadas |\n" : ""}${hasRag ? "| Índice vectorial IA | Vector DB gestionada + embeddings multilingües |\n" : ""}| Analítica | GA4 + eventos de conversión personalizados |
 | Idioma | Español (Chile) |
 
 ---
@@ -439,26 +512,48 @@ ${
 `;
 }
 
+
 /* ---------------- AUTOMATION BLUEPRINT ---------------- */
 
 export function generateAutomationBlueprint(s: SubmissionData): string {
   const bots = selectedKeys(BOTTLENECK_LABELS, s.bottlenecks);
   const specialties = KNOWLEDGE_CATEGORIES.map((c) => selectedFromCategory(c, s.knowledge)).flat();
+  const botsOtherClean = cleanOther(s.bottlenecks_other);
+  const siiClean = cleanOther(s.sii_invoice_handling);
+  const bankClean = cleanOther(s.bank_reconciliation);
 
-  const blocks = bots
-    .map((b, i) => {
-      const sol = solutionFor(b);
-      return `### ${i + 1}. ${BOTTLENECK_LABELS[b]}
+  const hasPortal = !!s.features?.portal;
+  const hasBooking = !!s.features?.booking;
+  const hasAiChatbot = !!s.features?.ai_tax_chatbot;
+
+  const renderBot = (b: string, i: number) => {
+    const sol = solutionFor(b);
+    return `### ${i + 1}. ${BOTTLENECK_LABELS[b]}
 - **Solución propuesta:** ${sol.title}
 - **Herramientas / stack:** ${sol.tools}
-- **Ahorro estimado:** ${sol.savings}`;
-    })
-    .join("\n\n");
+- **Ahorro estimado:** ${sol.savings}
+- **Prerrequisitos:** ${sol.prereq}`;
+  };
+
+  const coreBots = bots.filter((b) => solutionFor(b).scope === "core");
+  const backendBots = bots.filter((b) => solutionFor(b).scope === "backend");
+
+  const coreWebItems: string[] = [];
+  if (hasPortal) coreWebItems.push("**Portal de Clientes** — carga y consulta de documentos (S3, AES-256, límites de tipo y tamaño; ver PRD §3.4).");
+  if (hasBooking) coreWebItems.push("**Agendamiento de citas** — calendario en línea integrado al sitio con confirmaciones por email.");
+  if (hasAiChatbot) coreWebItems.push("**Chatbot FAQ Tributario (RAG)** — asistente conversacional acotado a preguntas frecuentes y normativa pública (ver PRD §3.5).");
+  const coreWebBlock =
+    (coreWebItems.length ? coreWebItems.map((x) => `- ${x}`).join("\n") + "\n\n" : "") +
+    (coreBots.length ? coreBots.map(renderBot).join("\n\n") : (coreWebItems.length ? "" : "_Sin automatizaciones de alcance web en esta iteración._"));
+
+  const backendBlock = backendBots.length
+    ? backendBots.map(renderBot).join("\n\n")
+    : "_Sin automatizaciones backend / RPA solicitadas en esta iteración._";
 
   return `# Automation Blueprint
 ### Diagnóstico Operacional — ${s.firm_name}
 
-> **Objetivo del documento.** Consolidar cuellos de botella operativos identificados y proponer una arquitectura de automatización priorizada por impacto y esfuerzo.
+> **Objetivo del documento.** Consolidar cuellos de botella operativos identificados y proponer una arquitectura de automatización priorizada por impacto y esfuerzo, **separando claramente** los entregables que forman parte del sitio web/portal (alcance inicial) de los proyectos de RPA e integraciones backend (roadmap posterior).
 
 ---
 
@@ -469,21 +564,43 @@ El estudio **${s.firm_name}** presenta **${bots.length}** cuellos de botella ope
 ### 1.1 Flujos operativos declarados
 
 **Recepción de facturas / boletas del SII:**
-${s.sii_invoice_handling ? `> ${s.sii_invoice_handling.replace(/\n/g, "\n> ")}` : "> _No declarado._"}
+${siiClean ? `> ${siiClean.replace(/\n/g, "\n> ")}` : "> _No declarado._"}
 
 **Conciliación bancaria:**
-${s.bank_reconciliation ? `> ${s.bank_reconciliation.replace(/\n/g, "\n> ")}` : "> _No declarado._"}
+${bankClean ? `> ${bankClean.replace(/\n/g, "\n> ")}` : "> _No declarado._"}
 
 ---
 
-## 2. Automatizaciones Recomendadas
+## 2. Alcance 1 — Sitio Web & Portal Cliente (Core Web)
 
-${blocks || "_No se identificaron cuellos de botella para automatizar en esta iteración._"}
-${s.bottlenecks_other ? `\n\n### Cuellos de botella adicionales declarados\n> ${s.bottlenecks_other.replace(/\n/g, "\n> ")}\n` : ""}
+> Entregables que **forman parte de la puesta en marcha del sitio corporativo** y del portal público del cliente. Se implementan en la primera fase del proyecto y no dependen de integraciones con terceros críticos.
+
+${coreWebBlock}
 
 ---
 
-## 3. Arquitectura Objetivo
+## 3. Alcance 2 — Transformación Digital / RPA & Integraciones Backend
+
+> Entregables que **se ejecutan como proyectos independientes y posteriores al go-live del sitio corporativo**. Cada uno tiene prerrequisitos técnicos y comerciales que deben resolverse antes del kickoff respectivo.
+
+${backendBlock}
+${botsOtherClean ? `\n### Cuellos de botella adicionales declarados\n> ${botsOtherClean.replace(/\n/g, "\n> ")}\n` : ""}
+
+### 3.1 Prerrequisitos Técnicos Consolidados
+
+| Integración | Requisito | Responsable |
+|---|---|---|
+| **SII (DTE / F29 / Boletas)** | Certificado Digital vigente (\`.pfx\`) del representante legal, con clave, cargado en bóveda segura del proyecto. | Cliente |
+| **ERP contable** (Softland, Nubox, Defontana, etc.) | Licencia activa con módulo API habilitado y credenciales de servicio dedicadas. | Cliente |
+| **Conciliación bancaria** (Fintoc / Belvo) | Suscripción activa con el proveedor y consentimiento firmado del titular de las cuentas. | Cliente |
+| **Previred / Dirección del Trabajo** | Credenciales institucionales vigentes y RUT autorizado para automatización. | Cliente |
+| **WhatsApp Business** | Cuenta WhatsApp Business API aprobada por Meta y proveedor BSP (Twilio, Gupshup, 360dialog). | Cliente / Consultor |
+
+> Sin estos prerrequisitos, el sprint correspondiente no puede iniciarse. El consultor apoya en la gestión, pero los contratos y credenciales son titularidad del cliente.
+
+---
+
+## 4. Arquitectura Objetivo
 
 \`\`\`
       ┌────────────┐        ┌─────────────────┐        ┌───────────────┐
@@ -503,58 +620,81 @@ ${s.bottlenecks_other ? `\n\n### Cuellos de botella adicionales declarados\n> ${
 
 ---
 
-## 4. Fases de Implementación
+## 5. Roadmap por Fases
 
-| Fase | Duración | Alcance |
-|---|---|---|
-| **Fase 1 — Fundamentos** | Semanas 1–3 | Conexión SII, ingesta automática de DTE, base de datos y pipelines. |
-| **Fase 2 — Cliente 360** | Semanas 4–6 | Portal de clientes, notificaciones y recordatorios automáticos. |
-| **Fase 3 — Inteligencia** | Semanas 7–10 | Módulos IA, OCR y clasificación documental. |
-| **Fase 4 — Adopción** | Semanas 11–12 | QA, hardening, capacitación al equipo y handoff. |
+> Cada fase de RPA es un **proyecto modular independiente** que se contrata y ejecuta después del go-live del sitio corporativo. El cliente puede priorizar, aplazar o descartar cualquier fase sin afectar el sitio en producción.
+
+| Fase | Momento | Alcance | Requiere |
+|---|---|---|---|
+| **Fase 0 — Sitio Corporativo & Portal** | Kickoff → go-live | Sitio web, portal cliente, chatbot FAQ, agendamiento. | Contenido y dominio del cliente. |
+| **Fase 1 — Integración SII** | +4 a 6 semanas post go-live | RPA descarga DTE, ingesta automatizada y tablero de facturas. | Certificado \`.pfx\` vigente. |
+| **Fase 2 — Conciliación Bancaria** | +4 a 6 semanas | Conectores Fintoc/Belvo + motor de matching. | Suscripción Fintoc/Belvo y consentimiento del titular. |
+| **Fase 3 — ERP & Remuneraciones** | +6 a 8 semanas | Conector ERP contable y automatización Previred/DT. | API ERP habilitada, credenciales Previred. |
+| **Fase 4 — IA Documental** | +4 a 6 semanas | OCR + clasificador de documentos con guardrails de PII. | Volumen histórico mínimo para calibración. |
+| **Fase 5 — Adopción & Optimización** | Continuo | QA, hardening, capacitación y mejoras evolutivas. | Retainer mensual activo. |
 `;
 }
 
 function solutionFor(k: string) {
-  const map: Record<string, { title: string; tools: string; savings: string }> = {
+  const map: Record<
+    string,
+    { title: string; tools: string; savings: string; scope: "core" | "backend"; prereq: string }
+  > = {
     sii_ingestion: {
       title: "RPA + API SII para descarga automatizada de DTE (facturas, boletas, notas).",
       tools: "n8n / Python + API pública SII + almacenamiento estructurado.",
       savings: "8 – 12 hrs / semana",
+      scope: "backend",
+      prereq: "Certificado Digital (.pfx) vigente del representante legal.",
     },
     excel_entry: {
       title: "OCR + validación automática con carga directa al ERP contable.",
       tools: "AI OCR + reglas de mapeo + conector ERP (Softland / Nubox / Defontana).",
       savings: "10 – 15 hrs / semana",
+      scope: "backend",
+      prereq: "Licencia ERP con API habilitada y credenciales de servicio.",
     },
     chasing_clients: {
       title: "Portal de clientes con recordatorios multicanal (Email + WhatsApp).",
       tools: "Portal web + Twilio / WhatsApp Cloud API + workflow programado.",
       savings: "6 – 8 hrs / semana",
+      scope: "core",
+      prereq: "Cuenta WhatsApp Business API aprobada por Meta (para el canal WA).",
     },
     manual_payroll: {
       title: "Motor de cálculo de remuneraciones e integración Previred / DT.",
       tools: "API Previred + workflow automatizado + validación paramétrica.",
       savings: "5 – 10 hrs / mes",
+      scope: "backend",
+      prereq: "Credenciales institucionales Previred/DT vigentes.",
     },
     repetitive_faqs: {
-      title: "Chatbot IA tributario entrenado con normativa chilena (SII, DT, CMF).",
+      title: "Chatbot IA tributario (FAQ) entrenado con normativa chilena pública (SII, DT, CMF).",
       tools: "LLM + RAG sobre base normativa + control de tono corporativo.",
       savings: "5 – 7 hrs / semana",
+      scope: "core",
+      prereq: "Corpus inicial de preguntas frecuentes del estudio (~50 Q&A).",
     },
     bank_reconciliation: {
       title: "Conciliación bancaria automatizada con matching por regla e IA.",
       tools: "Conectores bancarios (Fintoc / Belvo) + motor de matching.",
       savings: "6 – 10 hrs / semana",
+      scope: "backend",
+      prereq: "Suscripción Fintoc/Belvo activa + consentimiento del titular de las cuentas.",
     },
     payment_reminders: {
       title: "Cobranza automática con seguimiento por cliente y estado de pago.",
       tools: "CRM ligero + envíos programados + integración pasarela de pagos.",
       savings: "3 – 5 hrs / semana",
+      scope: "backend",
+      prereq: "Cartera de clientes normalizada y pasarela de pagos productiva.",
     },
     send_payslips: {
       title: "Envío automatizado de liquidaciones firmadas al correo del trabajador.",
       tools: "Generación PDF + firma electrónica + envío transaccional.",
       savings: "2 – 4 hrs / mes",
+      scope: "backend",
+      prereq: "Fuente de datos de nómina (ERP o planilla estandarizada) + proveedor de firma electrónica.",
     },
   };
   return (
@@ -562,9 +702,12 @@ function solutionFor(k: string) {
       title: "Automatización a definir en discovery técnico.",
       tools: "Por definir.",
       savings: "Por estimar.",
+      scope: "backend" as const,
+      prereq: "Por definir en discovery.",
     }
   );
 }
+
 
 /* ---------------- COMMERCIAL PROPOSAL ---------------- */
 
@@ -575,7 +718,7 @@ export function generateCommercialProposal(s: SubmissionData): string {
 
   const specialtiesBlocks = KNOWLEDGE_CATEGORIES.map((cat) => {
     const items = selectedFromCategory(cat, s.knowledge);
-    const other = s.knowledge_others?.[cat.key];
+    const other = cleanOther(s.knowledge_others?.[cat.key]);
     if (!items.length && !other) return "";
     const lines = items.map((i) => `  - ${i}`).join("\n");
     return `- **${cat.label}**\n${lines}${other ? `\n  - _Otros:_ ${other}` : ""}`;
@@ -586,9 +729,15 @@ export function generateCommercialProposal(s: SubmissionData): string {
   const bots = selectedKeys(BOTTLENECK_LABELS, s.bottlenecks)
     .map((k) => `  - ${BOTTLENECK_LABELS[k]}`)
     .join("\n");
+  const botsOtherClean = cleanOther(s.bottlenecks_other);
+  const siiClean = cleanOther(s.sii_invoice_handling);
+  const bankClean = cleanOther(s.bank_reconciliation);
+  const featuresOtherClean = cleanOther(s.features_other);
 
   const feats = selectedKeys(FEATURE_LABELS, s.features);
-  const payments = feats.filter((k) => PAYMENT_FEATURE_KEYS.includes(k)).map((k) => FEATURE_LABELS[k]);
+  const paymentKeys = feats.filter((k) => PAYMENT_FEATURE_KEYS.includes(k));
+  const primaryPayment = paymentKeys[0] ? PAYMENT_FEATURE_LABEL[paymentKeys[0]] : null;
+  const fallbackPayments = paymentKeys.slice(1).map((k) => PAYMENT_FEATURE_LABEL[k]);
   const ai = feats.filter((k) => AI_FEATURE_KEYS.includes(k)).map((k) => FEATURE_LABELS[k]);
   const website = feats
     .filter((k) => !PAYMENT_FEATURE_KEYS.includes(k) && !AI_FEATURE_KEYS.includes(k))
@@ -611,7 +760,9 @@ export function generateCommercialProposal(s: SubmissionData): string {
 
 ## 1. Resumen Ejecutivo
 
-> Presentamos una propuesta integral de transformación digital para **${s.firm_name}**, articulada sobre tres ejes: (i) una nueva **plataforma web corporativa** orientada a conversión, (ii) un programa de **automatización operativa** sobre los cuellos de botella declarados y (iii) la incorporación de **módulos de Inteligencia Artificial** aplicados al ámbito tributario chileno. El proyecto está diseñado para reducir carga operativa recurrente, elevar el estándar comercial del estudio frente a su público objetivo y consolidar una base tecnológica escalable a mediano plazo.
+${synthesizeValueProp(s.value_proposition, s.firm_name)}
+
+> Sobre esa base, presentamos una propuesta integral de transformación digital para **${s.firm_name}**, articulada en dos alcances claramente diferenciados: (i) el **Sitio Web Corporativo y Portal Cliente** —entregable inicial que sale a producción en el plazo comprometido— y (ii) un **roadmap modular de RPA, integraciones backend e IA aplicada**, ejecutable en fases posteriores según prioridad del cliente. El objetivo es elevar el estándar comercial del estudio, reducir carga operativa recurrente y consolidar una base tecnológica escalable a mediano plazo.
 
 ## 2. Objetivos de Negocio
 
@@ -622,29 +773,37 @@ export function generateCommercialProposal(s: SubmissionData): string {
 
 ## 3. Alcance del Trabajo
 
-### 3.1 Especialidades y Áreas Comunicadas en el Sitio
+### 3.1 Áreas de Especialización Comunicadas en el Sitio
+
+> Contenido y estructura de páginas dentro del sitio corporativo. No se cobran como módulos de software independientes.
+
 ${specialtiesBlocks || "- _No se declararon especialidades._"}
 
 ### 3.2 Cuellos de Botella Operacionales a Automatizar
 ${bots || "  - _Sin cuellos de botella declarados._"}
-${s.bottlenecks_other ? `  - _Otros:_ ${s.bottlenecks_other}\n` : ""}
+${botsOtherClean ? `  - _Otros:_ ${botsOtherClean}\n` : ""}
 ${
-  s.sii_invoice_handling || s.bank_reconciliation
+  siiClean || bankClean
     ? `\n**Flujos operativos actuales relevados con el cliente:**\n${
-        s.sii_invoice_handling ? `> **Facturas SII:** ${s.sii_invoice_handling}\n>\n` : ""
-      }${s.bank_reconciliation ? `> **Conciliación bancaria:** ${s.bank_reconciliation}\n` : ""}`
+        siiClean ? `> **Facturas SII:** ${siiClean}\n>\n` : ""
+      }${bankClean ? `> **Conciliación bancaria:** ${bankClean}\n` : ""}`
     : ""
 }
 
 ### 3.3 Funcionalidades del Sitio Web
 ${website.length ? website.map((f) => `- ${f}`).join("\n") : "- _Sin funcionalidades adicionales._"}
 
-### 3.4 Pasarelas de Pago
-${payments.length ? payments.map((p) => `- ${p}`).join("\n") : "- _No se incluyen pasarelas de pago._"}
+### 3.4 Pasarela de Pagos
+${
+  primaryPayment
+    ? `- **Principal (integración productiva):** ${primaryPayment}\n${fallbackPayments.length ? `- **Fallback / opciones documentadas:** ${fallbackPayments.join(", ")}\n` : ""}\n> Se integra **una sola pasarela productiva** para evitar duplicidad de esfuerzo y costos de mantenimiento. Las opciones fallback quedan documentadas para habilitación futura sin desarrollo adicional en esta fase.`
+    : "- _No se incluyen pasarelas de pago._"
+}
 
 ### 3.5 Módulos de Inteligencia Artificial
 ${ai.length ? ai.map((m) => `- ${m}`).join("\n") : "- _No se incluyen módulos IA._"}
-${s.features_other ? `\n### 3.6 Requerimientos Adicionales\n> ${s.features_other.replace(/\n/g, "\n> ")}\n` : ""}
+${featuresOtherClean ? `\n### 3.6 Requerimientos Adicionales\n> ${featuresOtherClean.replace(/\n/g, "\n> ")}\n` : ""}
+
 
 ## 4. Entregables Técnicos
 
