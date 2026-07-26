@@ -72,8 +72,6 @@ type StepKey =
   | "automation_gate"
   | "automation_bottlenecks";
 
-const STEP_LABELS: Record<STAny, string> = {} as any;
-// Just use inline map since TS strict on record above.
 const LABELS: Record<StepKey, string> = {
   contact: "Contacto",
   business: "Negocio",
@@ -83,7 +81,6 @@ const LABELS: Record<StepKey, string> = {
   automation_gate: "Automatización",
   automation_bottlenecks: "Cuellos de botella",
 };
-type STAny = never;
 
 function WizardPage() {
   const navigate = useNavigate();
