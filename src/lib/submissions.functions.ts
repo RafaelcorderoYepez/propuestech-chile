@@ -4,12 +4,16 @@ import { z } from "zod";
 import type { Adjustments, Bottlenecks, Features, Knowledge } from "./proposal";
 
 const submitSchema = z.object({
-  // 1.1 Contact
+  // Scope flags
+  wants_website: z.boolean().default(true),
+  wants_automation: z.boolean().default(false),
+
+  // Contact
   contact_name: z.string().trim().min(1).max(120),
   email: z.string().trim().email().max(200),
   phone: z.string().trim().max(40).optional().nullable(),
 
-  // 1.2 Business
+  // Business
   firm_name: z.string().trim().min(1).max(160),
   value_proposition: z.string().trim().max(1500).optional().nullable(),
   office_address: z.string().trim().max(300).optional().nullable(),
@@ -19,27 +23,27 @@ const submitSchema = z.object({
   audience_other: z.string().trim().max(300).optional().nullable(),
   target_audience: z.string().trim().max(300).optional().nullable(),
 
-  // 1.3 Website & branding
+  // Website & branding
   has_domain: z.boolean().optional().nullable(),
   domain_name: z.string().trim().max(200).optional().nullable(),
   email_accounts: z.string().trim().max(500).optional().nullable(),
   brand_tone: z.string().trim().max(120).optional().nullable(),
   color_preferences: z.string().trim().max(300).optional().nullable(),
 
-  // Step 2
+  // Specialties
   knowledge: z.record(z.string(), z.boolean()).default({}),
   knowledge_others: z.record(z.string(), z.string()).default({}),
-  knowledge_other: z.string().trim().max(600).optional().nullable(), // legacy
+  knowledge_other: z.string().trim().max(600).optional().nullable(),
 
-  // Step 3
+  // Website features
+  features: z.record(z.string(), z.boolean()).default({}),
+  features_other: z.string().trim().max(600).optional().nullable(),
+
+  // Automation
   sii_invoice_handling: z.string().trim().max(1500).optional().nullable(),
   bank_reconciliation: z.string().trim().max(1500).optional().nullable(),
   bottlenecks: z.record(z.string(), z.boolean()).default({}),
   bottlenecks_other: z.string().trim().max(600).optional().nullable(),
-
-  // Step 4
-  features: z.record(z.string(), z.boolean()).default({}),
-  features_other: z.string().trim().max(600).optional().nullable(),
 });
 
 export const submitClientForm = createServerFn({ method: "POST" })
@@ -49,6 +53,8 @@ export const submitClientForm = createServerFn({ method: "POST" })
     const { data: row, error } = await supabaseAdmin
       .from("submissions")
       .insert({
+        wants_website: data.wants_website,
+        wants_automation: data.wants_automation,
         contact_name: data.contact_name,
         firm_name: data.firm_name,
         email: data.email,
