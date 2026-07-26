@@ -49,6 +49,8 @@ export type Database = {
           target_audience: string | null
           updated_at: string
           value_proposition: string | null
+          wants_automation: boolean
+          wants_website: boolean
         }
         Insert: {
           adjustments?: Json
@@ -84,6 +86,8 @@ export type Database = {
           target_audience?: string | null
           updated_at?: string
           value_proposition?: string | null
+          wants_automation?: boolean
+          wants_website?: boolean
         }
         Update: {
           adjustments?: Json
@@ -119,6 +123,8 @@ export type Database = {
           target_audience?: string | null
           updated_at?: string
           value_proposition?: string | null
+          wants_automation?: boolean
+          wants_website?: boolean
         }
         Relationships: []
       }
