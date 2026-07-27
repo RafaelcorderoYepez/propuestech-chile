@@ -593,18 +593,20 @@ ${webScopeSection}${automationSection}
 ## 5. Requerimientos No Funcionales
 
 - **Performance:** Lighthouse ≥ 90 en Performance, SEO y Best Practices.
-- **Accesibilidad:** WCAG 2.1 AA (widget nativo — ver §3.1).
+- **Accesibilidad:** WCAG 2.1 AA (widget nativo — ver §6).
 - **Disponibilidad:** SLA objetivo 99.5% mensual.
 - **Seguridad:** validación cliente/servidor, headers CSP/HSTS, rate limiting.
 - **SEO:** metadatos únicos por ruta, Open Graph, sitemap.xml, schema.org LocalBusiness.
 
-## 6. Cumplimiento Regulatorio (Chile)
+## 6. Cumplimiento Regulatorio y Accesibilidad
 
-- **Ley 19.628 / Ley 21.719** — tratamiento y protección de datos personales.
-- **Ley 19.799** — firma electrónica cuando aplique.
-- **Norma SII** — lineamientos de facturación electrónica en integraciones.
+${complianceSection()}
 
-## 7. Criterios de Aceptación
+## 7. Plan de Trabajo (Sprint Roadmap)
+
+${sprintRoadmap(web, auto)}
+
+## 8. Criterios de Aceptación
 
 - Todas las páginas core publicadas y navegables desde dominio productivo.
 - Formulario de contacto entrega notificaciones a los correos corporativos definidos.
