@@ -940,11 +940,19 @@ ${webScope}${automationScope}
 ${investmentSection}
 > Valores en UF; conversión a CLP según UF vigente al día de facturación. No incluye IVA cuando corresponda.
 
-## 6. Condiciones de Pago
+## 6. Cumplimiento Regulatorio y Accesibilidad
+
+${complianceSection()}
+
+## 7. Plan de Trabajo (Sprint Roadmap)
+
+${sprintRoadmap(web, auto)}
+
+## 8. Condiciones de Pago
 
 ${s.payment_terms || "**50%** al inicio del proyecto (kickoff) · **50%** contra entrega final y aprobación del cliente."}
 
-## 7. SLA y Mantenimiento
+## 9. SLA y Mantenimiento
 
 - **Disponibilidad garantizada** del sitio: 99.5% mensual.
 - **Respuesta a incidentes críticos** (P1): < 4 horas hábiles.
