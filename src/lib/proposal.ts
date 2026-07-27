@@ -959,20 +959,20 @@ ${s.payment_terms || "**50%** al inicio del proyecto (kickoff) · **50%** contra
 - **Ventana de mantenimiento:** domingos 02:00 – 05:00 (Chile).
 - **Retainer** cubre monitoreo, parches de seguridad, hasta 4 hrs de evolutivos menores y reportes de uso.
 
-## 8. Supuestos y Exclusiones
+## 10. Supuestos y Exclusiones
 
 - El cliente entrega textos definitivos, logos vectoriales y fotografías corporativas durante el discovery.
 - La contratación de dominio y cuentas de correo, si no existen, se factura aparte al costo del proveedor.
 - Onboarding comercial con pasarela de pagos es responsabilidad del cliente.
 - Cambios de alcance mayores se gestionan mediante Change Request formal.
 ${auto ? "- Prerrequisitos técnicos (certificado .pfx SII, licencias ERP, Fintoc/Belvo, Previred) son titularidad del cliente.\n" : ""}
-## 9. Notas del Consultor
+## 11. Notas del Consultor
 
 ${s.admin_notes || "_(Sin notas adicionales.)_"}
 
 ---
 
-## 10. Aceptación y Firma
+## 12. Aceptación y Firma
 
 |  |  |
 |---|---|
