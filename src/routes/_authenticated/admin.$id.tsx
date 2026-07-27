@@ -137,18 +137,26 @@ function SubmissionDetail() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-accent/30 to-background">
       <Toaster />
+      <div className="border-b bg-secondary/40">
+        <div className="max-w-[1600px] mx-auto px-4 py-2">
+          <Link to="/admin" className="inline-flex">
+            <Button variant="ghost" size="sm" className="gap-2 hover:bg-background">
+              <ArrowLeft className="w-4 h-4" />
+              <span className="font-medium">Volver a la Lista de Diagnósticos</span>
+            </Button>
+          </Link>
+        </div>
+      </div>
       <header className="border-b bg-background/70 backdrop-blur sticky top-0 z-10">
         <div className="max-w-[1600px] mx-auto px-4 py-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:justify-between">
           <div className="flex items-center gap-3 min-w-0">
-            <Link to="/admin"><Button variant="ghost" size="sm"><ArrowLeft className="w-4 h-4 mr-2" />Volver</Button></Link>
-            <Separator orientation="vertical" className="h-6 hidden sm:block" />
             <div className="min-w-0">
               <div className="font-semibold truncate">{submission.firm_name}</div>
               <div className="text-xs text-muted-foreground truncate">{submission.contact_name} · {submission.email}</div>
             </div>
             <Badge variant="outline" className="hidden md:inline-flex">{submission.status}</Badge>
           </div>
-          <div className="flex gap-2 shrink-0">
+          <div className="flex gap-2 shrink-0 flex-wrap justify-end">
             <Button variant="outline" size="sm" onClick={saveDraft} disabled={saving}>
               <Save className="w-4 h-4 mr-2" /> Guardar
             </Button>
@@ -164,7 +172,7 @@ function SubmissionDetail() {
               <FileDown className="w-4 h-4 mr-2" /> Descargar PDF
             </Button>
             <Button size="sm" onClick={approveAndSend} disabled={saving} className="bg-primary">
-              <Send className="w-4 h-4 mr-2" /> Aprobar y Enviar Propuesta por Email
+              <Send className="w-4 h-4 mr-2" /> <span className="hidden sm:inline">Aprobar y Enviar Propuesta por Email</span><span className="sm:hidden">Aprobar y Enviar</span>
             </Button>
           </div>
         </div>
