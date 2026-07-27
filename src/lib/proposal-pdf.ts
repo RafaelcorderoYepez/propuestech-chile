@@ -375,13 +375,19 @@ export async function downloadProposalPdf(s: SubmissionData): Promise<Blob> {
   }
   if (s.features_other) text(`  - Otros: ${s.features_other}`, { size: 9 });
 
+  section("Cumplimiento Regulatorio y Accesibilidad Universal");
+  text("- Proteccion de Datos Personales: cumplimiento con Ley 19.628 y adecuacion a la nueva Ley 21.719 (consentimiento, minimizacion, derechos ARCO y registro de actividades de tratamiento).", { size: 9.5 });
+  text("- Firma Electronica: soporte a Ley 19.799 para aceptacion de propuestas, contratos y documentacion tributaria con validez legal.", { size: 9.5 });
+  text("- Estandares de Seguridad DTE del SII: manejo de folios CAF, firma de DTE y aislamiento del certificado digital PFX en boveda cifrada (Vault) con acceso auditado.", { size: 9.5 });
+  text("- Widget Nativo de Accesibilidad WCAG 2.1 AA: redimensionado de fuente, modos de contraste alto e invertido, escala de grises, navegacion completa por teclado y tipografia OpenDyslexic para usuarios con dislexia.", { size: 9.5 });
+
   section("Roadmap del Proyecto");
-  text("Sprint 1 (Sem 1-2): Discovery, wireframes e identidad visual.");
-  text("Sprint 2 (Sem 3-4): Desarrollo sitio + integraciones base.");
-  text("Sprint 3 (Sem 5-6): Automatizacion SII / conciliacion bancaria.");
-  text("Sprint 4 (Sem 7-8): Portal cliente + notificaciones.");
-  text("Sprint 5 (Sem 9-10): Modulos IA + pasarelas de pago.");
-  text("Sprint 6 (Sem 11-12): QA, hardening, capacitacion y go-live.");
+  text("Sprint 1 (Sem 1-2): Discovery, wireframes, identidad visual y arquitectura.");
+  text("Sprint 2 (Sem 3-4): Core Web (5 Paginas), Google Maps, WhatsApp y Widget WCAG 2.1 AA.");
+  text("Sprint 3 (Sem 5-6): Pasarela Webpay, Agendamiento, Calculadora, Chatbot IA (RAG) y QA Web.");
+  text("Sprint 4 (Sem 7-8): Discovery SII/Banca, Certificado PFX y licencias ERP/Fintoc.");
+  text("Sprint 5 (Sem 9-10): Pipelines DTE (SII), Robot de Conciliacion Bancaria y Tableros.");
+  text("Sprint 6 (Sem 11-12): Integracion Remuneraciones/Previred, Capacitacion, Hardening y Go-Live.");
 
 
   section("Detalle de Inversion");
