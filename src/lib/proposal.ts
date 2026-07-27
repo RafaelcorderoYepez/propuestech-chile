@@ -339,6 +339,63 @@ export function fmtUF(n: number) {
   return `${n.toFixed(1)} UF`;
 }
 
+/* ---------------- COMPLIANCE & ACCESSIBILITY (shared block) ---------------- */
+
+export function complianceSection(): string {
+  return `### Protección de Datos y Privacidad Legal
+
+- **Ley 19.628 / Ley 21.719 (Protección de Datos Personales):** políticas de privacidad publicadas, consentimiento explícito en cada formulario, minimización de datos, retención acotada y estándares de seguridad para el tratamiento de datos personales.
+- **Ley 19.799 (Documentos y Firma Electrónica):** compatibilidad con firma electrónica avanzada y validación de identidad cuando el flujo lo requiera.
+- **Normativa SII:** alineamiento estricto en la ingesta y manipulación de Documentos Tributarios Electrónicos (DTE), custodia del certificado \`.pfx\` en bóveda cifrada y trazabilidad de operaciones.
+
+### Accesibilidad Universal (Estándar WCAG 2.1 AA)
+
+Widget de accesibilidad nativo — panel flotante persistente que permite al usuario final:
+
+- **Controles dinámicos de tipografía:** aumento y disminución del tamaño de fuente en pasos progresivos.
+- **Modos de contraste:** alto contraste, contraste negativo y escala de grises.
+- **Legibilidad de enlaces:** subrayado explícito de hipervínculos y foco visible en todos los elementos interactivos.
+- **Navegación por teclado:** orden lógico de tabulación, atajos y salto al contenido principal.
+- **Tipografía de alta legibilidad (Readable Font):** activación de fuente optimizada para dislexia y baja visión.
+- **Persistencia de preferencias:** las opciones seleccionadas se conservan entre sesiones del mismo dispositivo.`;
+}
+
+/* ---------------- SPRINT ROADMAP (shared block) ---------------- */
+
+export function sprintRoadmap(web: boolean, auto: boolean): string {
+  if (web && auto) {
+    return `**Roadmap Enterprise — 6 Sprints (12 semanas):**
+
+| Sprint | Semanas | Alcance |
+|---|---|---|
+| **S1 — Discovery & Diseño** | 1–2 | Kickoff, brand book, wireframes y arquitectura de contenidos. |
+| **S2 — Core Web + Maps + Accesibilidad** | 3–4 | Home, Sobre la Firma, Servicios, Blog, Contacto, Google Maps, WhatsApp, widget WCAG 2.1 AA. |
+| **S3 — Pasarela de Pagos + Chatbot + QA Web** | 5–6 | Integración pasarela principal, chatbot FAQ (RAG), Lighthouse ≥ 90 y go-live. |
+| **S4 — Discovery SII y Banca** | 7–8 | Certificado \`.pfx\`, licencias ERP, suscripción Fintoc/Belvo, mapeo de flujos DTE. |
+| **S5 — Pipelines DTE + Conciliación** | 9–10 | RPA descarga DTE, motor de conciliación bancaria, tableros de control. |
+| **S6 — Remuneraciones + Adopción** | 11–12 | Integración Previred/DT, capacitación, hardening y transición a retainer. |`;
+  }
+  if (web) {
+    return `**Roadmap Web — 3 Sprints (4–6 semanas):**
+
+| Sprint | Semanas | Alcance |
+|---|---|---|
+| **S1 — Discovery & Diseño** | 1–2 | Kickoff, brand book, wireframes y arquitectura de contenidos. |
+| **S2 — Core Web + Maps + Accesibilidad** | 3–4 | Páginas core, Google Maps, WhatsApp, formulario validado y widget WCAG 2.1 AA. |
+| **S3 — Pasarela de Pagos + Chatbot + QA** | 5–6 | Integración pasarela principal, chatbot FAQ (RAG), Lighthouse ≥ 90 y go-live. |`;
+  }
+  if (auto) {
+    return `**Roadmap Automatización — 3 Sprints:**
+
+| Sprint | Enfoque | Alcance |
+|---|---|---|
+| **S1 — Discovery SII & Banca** | Prerrequisitos | Certificado \`.pfx\`, licencias ERP, suscripción Fintoc/Belvo, mapeo de flujos. |
+| **S2 — Ingesta DTE & Conciliación** | Núcleo RPA | Descarga automatizada de DTE, motor de matching bancario, tableros. |
+| **S3 — Remuneraciones & Adopción** | Cierre | Integración Previred/DT, QA end-to-end, capacitación y retainer. |`;
+  }
+  return "_Sin alcance definido._";
+}
+
 /* ---------------- HELPERS ---------------- */
 
 function selectedFromCategory(cat: CategoryDef, state: Knowledge = {}) {
@@ -536,18 +593,20 @@ ${webScopeSection}${automationSection}
 ## 5. Requerimientos No Funcionales
 
 - **Performance:** Lighthouse ≥ 90 en Performance, SEO y Best Practices.
-- **Accesibilidad:** WCAG 2.1 AA (widget nativo — ver §3.1).
+- **Accesibilidad:** WCAG 2.1 AA (widget nativo — ver §6).
 - **Disponibilidad:** SLA objetivo 99.5% mensual.
 - **Seguridad:** validación cliente/servidor, headers CSP/HSTS, rate limiting.
 - **SEO:** metadatos únicos por ruta, Open Graph, sitemap.xml, schema.org LocalBusiness.
 
-## 6. Cumplimiento Regulatorio (Chile)
+## 6. Cumplimiento Regulatorio y Accesibilidad
 
-- **Ley 19.628 / Ley 21.719** — tratamiento y protección de datos personales.
-- **Ley 19.799** — firma electrónica cuando aplique.
-- **Norma SII** — lineamientos de facturación electrónica en integraciones.
+${complianceSection()}
 
-## 7. Criterios de Aceptación
+## 7. Plan de Trabajo (Sprint Roadmap)
+
+${sprintRoadmap(web, auto)}
+
+## 8. Criterios de Aceptación
 
 - Todas las páginas core publicadas y navegables desde dominio productivo.
 - Formulario de contacto entrega notificaciones a los correos corporativos definidos.
@@ -881,31 +940,39 @@ ${webScope}${automationScope}
 ${investmentSection}
 > Valores en UF; conversión a CLP según UF vigente al día de facturación. No incluye IVA cuando corresponda.
 
-## 6. Condiciones de Pago
+## 6. Cumplimiento Regulatorio y Accesibilidad
+
+${complianceSection()}
+
+## 7. Plan de Trabajo (Sprint Roadmap)
+
+${sprintRoadmap(web, auto)}
+
+## 8. Condiciones de Pago
 
 ${s.payment_terms || "**50%** al inicio del proyecto (kickoff) · **50%** contra entrega final y aprobación del cliente."}
 
-## 7. SLA y Mantenimiento
+## 9. SLA y Mantenimiento
 
 - **Disponibilidad garantizada** del sitio: 99.5% mensual.
 - **Respuesta a incidentes críticos** (P1): < 4 horas hábiles.
 - **Ventana de mantenimiento:** domingos 02:00 – 05:00 (Chile).
 - **Retainer** cubre monitoreo, parches de seguridad, hasta 4 hrs de evolutivos menores y reportes de uso.
 
-## 8. Supuestos y Exclusiones
+## 10. Supuestos y Exclusiones
 
 - El cliente entrega textos definitivos, logos vectoriales y fotografías corporativas durante el discovery.
 - La contratación de dominio y cuentas de correo, si no existen, se factura aparte al costo del proveedor.
 - Onboarding comercial con pasarela de pagos es responsabilidad del cliente.
 - Cambios de alcance mayores se gestionan mediante Change Request formal.
 ${auto ? "- Prerrequisitos técnicos (certificado .pfx SII, licencias ERP, Fintoc/Belvo, Previred) son titularidad del cliente.\n" : ""}
-## 9. Notas del Consultor
+## 11. Notas del Consultor
 
 ${s.admin_notes || "_(Sin notas adicionales.)_"}
 
 ---
 
-## 10. Aceptación y Firma
+## 12. Aceptación y Firma
 
 |  |  |
 |---|---|
