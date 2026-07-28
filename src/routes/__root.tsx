@@ -87,8 +87,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:site", content: "@Lovable" },
       { name: "twitter:title", content: "Diagnóstico Tecnológico para Contadores | Chile" },
       { name: "twitter:description", content: "Descubra qué automatizaciones e integraciones tecnológicas pueden acelerar su estudio contable en Chile. Diagnóstico gratuito y propuesta personalizada en 48 horas." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/196c6aec-459a-46cf-a5a8-7664ff6abd8c/id-preview-a826d225--c30fc48c-4cef-4ead-9b11-7d9260b1f6b5.lovable.app-1784941649724.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/196c6aec-459a-46cf-a5a8-7664ff6abd8c/id-preview-a826d225--c30fc48c-4cef-4ead-9b11-7d9260b1f6b5.lovable.app-1784941649724.png" },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/e89fb570-7fb3-4a91-8edc-ae81406a2cdd" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/e89fb570-7fb3-4a91-8edc-ae81406a2cdd" },
     ],
     links: [
       {
