@@ -31,12 +31,21 @@ import {
   type Adjustments,
   type SubmissionData,
 } from "@/lib/proposal";
-import { downloadProposalPdf } from "@/lib/proposal-pdf";
+import { printProposal } from "@/lib/proposal-document";
 
 export const Route = createFileRoute("/_authenticated/admin/$id")({
   head: () => ({ meta: [{ title: "Revisar Diagnóstico" }, { name: "robots", content: "noindex" }] }),
   component: SubmissionDetail,
 });
+
+function printCommercialProposal(s: SubmissionData) {
+  printProposal({
+    title: "Propuesta comercial",
+    markdown: generateCommercialProposal(s),
+    sector: "contadores",
+    clientName: s.firm_name,
+  });
+}
 
 function SubmissionDetail() {
   const { id } = Route.useParams();
@@ -102,8 +111,8 @@ function SubmissionDetail() {
     setSaving(true);
     try {
       await update({ data: { id, adjustments: adj, admin_notes: notes, payment_terms: terms } });
-      toast.info("Generando PDF...");
-      await downloadProposalPdf(submission);
+      toast.info("Abriendo documento para guardar como PDF...");
+      printCommercialProposal(submission);
       await markSent({ data: { id } });
 
       const subject = `Propuesta Comercial — ${submission.firm_name}`;
@@ -114,7 +123,7 @@ function SubmissionDetail() {
         `Retainer mensual: ${fmtUF(pricing.retainer)} / mes\n\n` +
         `Quedamos atentos para coordinar una llamada de cierre y resolver cualquier duda.\n\n` +
         `Saludos cordiales,\nConsultoría de Tecnología para Contadores\n\n` +
-        `— Adjunte el archivo Propuesta_${submission.firm_name.replace(/[^\w\-]+/g, "_")}.pdf que acaba de descargarse.`;
+        `— Adjunte el PDF de la propuesta que acaba de guardar (nombre sugerido: Propuesta comercial).`;
       const mailto = `mailto:${encodeURIComponent(submission.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText)}`;
       window.location.href = mailto;
 
@@ -163,7 +172,7 @@ function SubmissionDetail() {
               size="sm"
               className={headerButtonClass}
               onClick={async () => {
-                try { await downloadProposalPdf(submission); toast.success("PDF descargado"); }
+                try { printCommercialProposal(submission); }
                 catch (e: any) { toast.error(e?.message || "Error generando PDF"); }
               }}
               disabled={saving}
