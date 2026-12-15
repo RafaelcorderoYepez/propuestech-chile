@@ -169,7 +169,7 @@ function WizardPage() {
     try {
       const others: Record<string, string> = {};
       Object.entries(knowledgeOthersOn).forEach(([cat, on]) => {
-        if (on && knowledgeOthers[cat]?.trim()) others[cat] = knowledgeOthers[cat].trim();
+        if (on) others[cat] = knowledgeOthers[cat]?.trim() || "Sin especificar";
       });
 
       await submit({
@@ -196,11 +196,11 @@ function WizardPage() {
           knowledge_others: wantsWebsite ? others : {},
           knowledge_other: null,
           features: wantsWebsite ? (features as Record<string, boolean>) : {},
-          features_other: wantsWebsite && featuresOtherOn ? featuresOther || null : null,
+          features_other: wantsWebsite && featuresOtherOn ? featuresOther.trim() || "Sin especificar" : null,
           sii_invoice_handling: wantsAutomation ? siiHandling || null : null,
           bank_reconciliation: wantsAutomation ? bankRecon || null : null,
           bottlenecks: wantsAutomation ? (bottlenecks as Record<string, boolean>) : {},
-          bottlenecks_other: wantsAutomation && bottlenecksOtherOn ? bottlenecksOther || null : null,
+          bottlenecks_other: wantsAutomation && bottlenecksOtherOn ? bottlenecksOther.trim() || "Sin especificar" : null,
         },
       });
       setDone(true);

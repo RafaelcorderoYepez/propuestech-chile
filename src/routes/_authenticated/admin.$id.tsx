@@ -276,6 +276,7 @@ function SubmissionDetail() {
               <NumField label="Por módulo IA" value={adj.perAiFeature ?? 17} onChange={(v) => setAdj({ ...adj, perAiFeature: v })} />
               <NumField label="Pasarela de pagos (única)" value={adj.perPaymentGateway ?? 8} onChange={(v) => setAdj({ ...adj, perPaymentGateway: v })} />
               <NumField label="Por feature web" value={adj.perFeature ?? 12} onChange={(v) => setAdj({ ...adj, perFeature: v })} />
+              <NumField label="Por ítem «Otros»" value={adj.perOther ?? 10} onChange={(v) => setAdj({ ...adj, perOther: v })} />
 
             </div>
 

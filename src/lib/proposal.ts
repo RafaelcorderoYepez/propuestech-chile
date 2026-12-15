@@ -188,6 +188,8 @@ export type Adjustments = {
   perAiFeature?: number;
   perPaymentGateway?: number;
   perFeature?: number;
+  /** UF por cada ítem "Otros" marcado por el cliente. */
+  perOther?: number;
   discountPct?: number;
   retainerPct?: number;
   customLineItems?: { label: string; amount: number }[];
@@ -204,6 +206,7 @@ export const DEFAULT_ADJUSTMENTS: Required<Omit<Adjustments, "customLineItems" |
   perAiFeature: 17,
   perPaymentGateway: 8,
   perFeature: 12,
+  perOther: 10,
   discountPct: 0,
   retainerPct: 10,
   customLineItems: [],
@@ -307,6 +310,22 @@ export function computePricing(s: SubmissionData) {
       }
     });
   }
+
+  /** Cada "Otros" marcado es una línea aparte (en UF), editable por el consultor. */
+  const otherLine = (key: string, cat: string, text?: string | null) =>
+    items.push({
+      key,
+      label: `Otros (${cat}): ${text?.trim() || "sin especificar"}`,
+      amount: override(adj, key, adj.perOther ?? 10),
+    });
+  if (web) {
+    KNOWLEDGE_CATEGORIES.forEach((c) => {
+      const t = s.knowledge_others?.[c.key];
+      if (typeof t === "string") otherLine(`o_k_${c.key}`, "especialidad", t);
+    });
+    if (typeof s.features_other === "string") otherLine("o_features", "funcionalidad", s.features_other);
+  }
+  if (auto && typeof s.bottlenecks_other === "string") otherLine("b_other", "automatización", s.bottlenecks_other);
 
   adj.customLineItems.forEach((it, idx) => {
     items.push({ key: `custom_${idx}`, label: it.label, amount: it.amount });
