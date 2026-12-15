@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CheckCard, OptionPicker, SurveyHeader, SurveyHero, SurveyStepper, ToggleRow, headerButtonClass, heroSubtitle } from "@/components/survey-kit";
+import { CheckCard, OptionPicker, PALETTE_CUSTOM_LABEL, PALETTE_PRESETS, SurveyHeader, SurveyHero, SurveyStepper, ToggleRow, headerButtonClass, heroSubtitle } from "@/components/survey-kit";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -358,11 +358,7 @@ function WizardPage() {
                   <OptionPicker options={BRAND_TONES} value={website.brand_tone} onChange={(v) => setWebsite({ ...website, brand_tone: v })} />
                 </Field>
                 <Field label="Preferencia de colores / paleta">
-                  <Input
-                    value={website.color_preferences}
-                    onChange={(e) => setWebsite({ ...website, color_preferences: e.target.value })}
-                    placeholder="Ej: Azul corporativo y gris"
-                  />
+                  <OptionPicker options={PALETTE_PRESETS} value={website.color_preferences} onChange={(v) => setWebsite({ ...website, color_preferences: v })} custom={PALETTE_CUSTOM_LABEL} />
                 </Field>
               </div>
             </section>
