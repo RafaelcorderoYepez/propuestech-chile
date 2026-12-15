@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { SurveyHeader, SurveyStepper, headerButtonClass } from "@/components/survey-kit";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -16,7 +17,7 @@ import { Slider } from "@/components/ui/slider";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
-import { ArrowLeft, Copy, Send, Save, FileDown } from "lucide-react";
+import { ArrowLeft, Copy, Send, Save, FileDown, Sparkles } from "lucide-react";
 import {
   computePricing,
   fmtUF,
@@ -147,36 +148,34 @@ function SubmissionDetail() {
           </Link>
         </div>
       </div>
-      <header className="border-b bg-background/70 backdrop-blur sticky top-0 z-10">
-        <div className="max-w-[1600px] mx-auto px-4 py-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:justify-between">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="min-w-0">
-              <div className="font-semibold truncate">{submission.firm_name}</div>
-              <div className="text-xs text-muted-foreground truncate">{submission.contact_name} · {submission.email}</div>
-            </div>
-            <Badge variant="outline" className="hidden md:inline-flex">{submission.status}</Badge>
-          </div>
-          <div className="flex gap-2 shrink-0 flex-wrap justify-end">
-            <Button variant="outline" size="sm" onClick={saveDraft} disabled={saving}>
-              <Save className="w-4 h-4 mr-2" /> Guardar
+      <SurveyHeader
+        sticky
+        icon={<Sparkles className="size-5" />}
+        title={submission.firm_name}
+        subtitle={`${submission.contact_name} · ${submission.email}`}
+        right={
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" size="sm" className={headerButtonClass} onClick={saveDraft} disabled={saving}>
+              <Save className="size-4" /> Guardar
             </Button>
             <Button
               variant="outline"
               size="sm"
+              className={headerButtonClass}
               onClick={async () => {
                 try { await downloadProposalPdf(submission); toast.success("PDF descargado"); }
                 catch (e: any) { toast.error(e?.message || "Error generando PDF"); }
               }}
               disabled={saving}
             >
-              <FileDown className="w-4 h-4 mr-2" /> Descargar PDF
+              <FileDown className="size-4" /> Descargar PDF
             </Button>
-            <Button size="sm" onClick={approveAndSend} disabled={saving} className="bg-primary">
-              <Send className="w-4 h-4 mr-2" /> <span className="hidden sm:inline">Aprobar y Enviar Propuesta por Email</span><span className="sm:hidden">Aprobar y Enviar</span>
+            <Button size="sm" onClick={approveAndSend} disabled={saving}>
+              <Send className="size-4" /> <span className="hidden sm:inline">Aprobar y Enviar Propuesta por Email</span><span className="sm:hidden">Aprobar y Enviar</span>
             </Button>
           </div>
-        </div>
-      </header>
+        }
+      />
 
       <main className="max-w-[1600px] mx-auto px-4 py-6 grid lg:grid-cols-2 gap-6">
         {/* LEFT: Diagnostic + Pricing */}

@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { SurveyHeader, SurveyStepper, headerButtonClass } from "@/components/survey-kit";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { listSubmissions } from "@/lib/submissions.functions";
@@ -37,22 +38,17 @@ function AdminList() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-accent/30 to-background">
       <Toaster />
-      <header className="border-b bg-background/70 backdrop-blur sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto px-4 py-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:justify-between">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-md bg-primary text-primary-foreground grid place-items-center shrink-0">
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="font-semibold text-sm truncate">Panel Consultor</div>
-              <div className="text-xs text-muted-foreground truncate">Revisión de diagnósticos</div>
-            </div>
-          </div>
-          <Button variant="outline" size="sm" onClick={signOut}>
-            <LogOut className="w-4 h-4 mr-2" /> Salir
+      <SurveyHeader
+        sticky
+        icon={<Sparkles className="size-5" />}
+        title="Panel Consultor"
+        subtitle="Revisión de diagnósticos"
+        right={
+          <Button variant="outline" size="sm" className={headerButtonClass} onClick={signOut}>
+            <LogOut className="size-4" /> Salir
           </Button>
-        </div>
-      </header>
+        }
+      />
 
       <main className="max-w-7xl mx-auto px-4 py-6 md:py-10">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">

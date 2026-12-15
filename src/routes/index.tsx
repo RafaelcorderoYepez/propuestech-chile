@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { SurveyHeader, SurveyStepper, headerButtonClass } from "@/components/survey-kit";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -8,7 +9,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -144,7 +144,6 @@ function WizardPage() {
   }
 
   const currentStep = steps[stepIdx];
-  const progress = ((stepIdx + 1) / steps.length) * 100;
   const isLast = stepIdx === steps.length - 1;
 
   function next() {
@@ -235,20 +234,16 @@ function WizardPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-accent/30 to-background">
       <Toaster />
-      <header className="border-b bg-background/60 backdrop-blur">
-        <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-primary text-primary-foreground grid place-items-center shrink-0">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="font-semibold truncate">Consultoría Tecnológica</div>
-              <div className="text-xs text-muted-foreground truncate">Para Contadores en Chile</div>
-            </div>
-          </div>
-          <Link to="/auth" className="text-xs text-muted-foreground hover:text-foreground">Admin</Link>
-        </div>
-      </header>
+      <SurveyHeader
+        icon={<Sparkles className="size-5" />}
+        title="Consultoría Tecnológica"
+        subtitle="Para Contadores en Chile"
+        right={
+          <Button asChild variant="outline" size="sm" className={headerButtonClass}>
+            <Link to="/auth">Admin</Link>
+          </Button>
+        }
+      />
 
       <main className="max-w-3xl mx-auto px-4 py-8 md:py-12">
         <div className="text-center mb-8">
@@ -262,11 +257,7 @@ function WizardPage() {
 
         <Card className="p-6 md:p-8">
           <div className="mb-6">
-            <div className="flex items-center justify-between text-sm text-muted-foreground mb-2">
-              <span>Paso {stepIdx + 1} de {steps.length}</span>
-              <span className="font-medium text-foreground">{LABELS[currentStep]}</span>
-            </div>
-            <Progress value={progress} />
+            <SurveyStepper steps={steps.map((k) => LABELS[k])} current={stepIdx} />
           </div>
 
           {currentStep === "contact" && (
