@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { SurveyHeader, SurveyStepper, headerButtonClass } from "@/components/survey-kit";
+import { CheckCard, OptionPicker, SurveyHeader, SurveyHero, SurveyStepper, ToggleRow, headerButtonClass, heroSubtitle } from "@/components/survey-kit";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -10,8 +10,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card } from "@/components/ui/card";
-import { Switch } from "@/components/ui/switch";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -101,7 +99,7 @@ function WizardPage() {
     value_proposition: "",
     office_address: "",
     business_phone: "",
-    business_hours: "",
+    business_hours: "Lun a Vie 09:00–20:00 · Sáb 10:00–14:00",
   });
   const [audience, setAudience] = useState<string[]>([]);
   const [audienceOther, setAudienceOther] = useState("");
@@ -246,14 +244,11 @@ function WizardPage() {
       />
 
       <main className="max-w-3xl mx-auto px-4 py-8 md:py-12">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-bold tracking-tight mb-3">
-            Diagnóstico Gratuito de Modernización
-          </h1>
-          <p className="text-muted-foreground max-w-xl mx-auto">
-            Un consultor revisará sus respuestas y le enviará una propuesta a medida en 48 horas hábiles.
-          </p>
-        </div>
+        <SurveyHero
+          title="Diagnóstico tecnológico de su estudio"
+          subtitle={heroSubtitle(steps.length, "estudio contable")}
+        />
+        <div className="mb-8" />
 
         <Card className="p-6 md:p-8">
           <div className="mb-6">
@@ -309,19 +304,11 @@ function WizardPage() {
                 />
               </Field>
               <Field label="Público objetivo (seleccione uno o varios)">
-                <div className="grid sm:grid-cols-2 gap-2">
+                <div className="grid sm:grid-cols-3 gap-2">
                   {AUDIENCE_OPTIONS.map((opt) => {
                     const checked = audience.includes(opt);
                     return (
-                      <label
-                        key={opt}
-                        className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
-                          checked ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"
-                        }`}
-                      >
-                        <Checkbox checked={checked} onCheckedChange={(v) => toggleAudience(opt, !!v)} />
-                        <span className="text-sm font-medium">{opt}</span>
-                      </label>
+                      <CheckCard key={opt} checked={checked} onToggle={() => toggleAudience(opt, !(checked))} label={opt} />
                     );
                   })}
                 </div>
@@ -335,7 +322,7 @@ function WizardPage() {
               <div className="pt-4 border-t space-y-3">
                 <div className="text-sm font-semibold">¿Qué alcance quiere solicitar?</div>
                 <ScopeToggle
-                  icon={<Globe className="w-5 h-5" />}
+                  icon={<Globe className="size-5" />}
                   title="Solicitar Sitio Web"
                   description="Sitio corporativo completo con páginas core, Google Maps, WhatsApp, formulario, widget de accesibilidad WCAG 2.1 AA y add-ons opcionales."
                   checked={wantsWebsite}
@@ -352,20 +339,11 @@ function WizardPage() {
                 <p className="text-sm text-muted-foreground">Base técnica y estilo visual del nuevo sitio.</p>
               </div>
               <Field label="¿Tiene dominio registrado?">
-                <RadioGroup
-                  value={website.has_domain}
-                  onValueChange={(v) => setWebsite({ ...website, has_domain: v as "yes" | "no" })}
-                  className="flex gap-6"
-                >
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <RadioGroupItem value="yes" id="dom-yes" />
-                    <span className="text-sm">Sí</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <RadioGroupItem value="no" id="dom-no" />
-                    <span className="text-sm">No</span>
-                  </label>
-                </RadioGroup>
+                <OptionPicker
+                  options={["Sí", "No"]}
+                  value={website.has_domain === "yes" ? "Sí" : website.has_domain === "no" ? "No" : ""}
+                  onChange={(v) => setWebsite({ ...website, has_domain: v === "Sí" ? "yes" : "no" })}
+                />
               </Field>
               {website.has_domain === "yes" && (
                 <Field label="Nombre del dominio">
@@ -375,14 +353,9 @@ function WizardPage() {
               <Field label="Cuentas de correo corporativas actuales o requeridas">
                 <Textarea rows={2} value={website.email_accounts} onChange={(e) => setWebsite({ ...website, email_accounts: e.target.value })} placeholder="contacto@…, admin@…" />
               </Field>
-              <div className="grid md:grid-cols-2 gap-4">
+              <div className="grid gap-4">
                 <Field label="Tono de marca">
-                  <Select value={website.brand_tone} onValueChange={(v) => setWebsite({ ...website, brand_tone: v })}>
-                    <SelectTrigger><SelectValue placeholder="Seleccione un tono" /></SelectTrigger>
-                    <SelectContent>
-                      {BRAND_TONES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+                  <OptionPicker options={BRAND_TONES} value={website.brand_tone} onChange={(v) => setWebsite({ ...website, brand_tone: v })} />
                 </Field>
                 <Field label="Preferencia de colores / paleta">
                   <Input
@@ -409,33 +382,10 @@ function WizardPage() {
                       const key = `${cat.key}__${optKey}`;
                       const checked = !!knowledge[key];
                       return (
-                        <label
-                          key={key}
-                          className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
-                            checked ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"
-                          }`}
-                        >
-                          <Checkbox
-                            checked={checked}
-                            onCheckedChange={(v) => setKnowledge({ ...knowledge, [key]: !!v })}
-                            className="mt-0.5"
-                          />
-                          <span className="text-sm leading-snug">{label}</span>
-                        </label>
+                        <CheckCard key={key} checked={checked} onToggle={() => setKnowledge({ ...knowledge, [key]: !(checked) })} label={label} />
                       );
                     })}
-                    <label
-                      className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
-                        knowledgeOthersOn[cat.key] ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"
-                      }`}
-                    >
-                      <Checkbox
-                        checked={!!knowledgeOthersOn[cat.key]}
-                        onCheckedChange={(v) => setKnowledgeOthersOn({ ...knowledgeOthersOn, [cat.key]: !!v })}
-                        className="mt-0.5"
-                      />
-                      <span className="text-sm leading-snug">Otros</span>
-                    </label>
+                    <CheckCard checked={!!knowledgeOthersOn[cat.key]} onToggle={() => setKnowledgeOthersOn({ ...knowledgeOthersOn, [cat.key]: !(!!knowledgeOthersOn[cat.key]) })} label="Otros" />
                     {knowledgeOthersOn[cat.key] && (
                       <Textarea
                         rows={2}
@@ -478,14 +428,7 @@ function WizardPage() {
                 state={features}
                 setState={setFeatures}
               />
-              <label
-                className={`flex items-start gap-3 p-4 rounded-lg border cursor-pointer transition-all ${
-                  featuresOtherOn ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"
-                }`}
-              >
-                <Checkbox checked={featuresOtherOn} onCheckedChange={(v) => setFeaturesOtherOn(!!v)} className="mt-0.5" />
-                <span className="text-sm font-medium leading-snug">Otros requerimientos</span>
-              </label>
+              <CheckCard checked={featuresOtherOn} onToggle={() => setFeaturesOtherOn(!(featuresOtherOn))} label="Otros requerimientos" />
               {featuresOtherOn && (
                 <Textarea
                   rows={3}
@@ -548,29 +491,10 @@ function WizardPage() {
                 {Object.entries(BOTTLENECK_LABELS).map(([key, label]) => {
                   const checked = !!bottlenecks[key];
                   return (
-                    <label
-                      key={key}
-                      className={`flex items-start gap-3 p-4 rounded-lg border cursor-pointer transition-all ${
-                        checked ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"
-                      }`}
-                    >
-                      <Checkbox
-                        checked={checked}
-                        onCheckedChange={(v) => setBottlenecks({ ...bottlenecks, [key]: !!v })}
-                        className="mt-0.5"
-                      />
-                      <span className="text-sm font-medium leading-snug">{label}</span>
-                    </label>
+                    <CheckCard key={key} checked={checked} onToggle={() => setBottlenecks({ ...bottlenecks, [key]: !(checked) })} label={label} />
                   );
                 })}
-                <label
-                  className={`flex items-start gap-3 p-4 rounded-lg border cursor-pointer transition-all ${
-                    bottlenecksOtherOn ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"
-                  }`}
-                >
-                  <Checkbox checked={bottlenecksOtherOn} onCheckedChange={(v) => setBottlenecksOtherOn(!!v)} className="mt-0.5" />
-                  <span className="text-sm font-medium leading-snug">Otros</span>
-                </label>
+                <CheckCard checked={bottlenecksOtherOn} onToggle={() => setBottlenecksOtherOn(!(bottlenecksOtherOn))} label="Otros" />
                 {bottlenecksOtherOn && (
                   <Textarea
                     rows={3}
@@ -623,20 +547,7 @@ function ScopeToggle({
   checked: boolean;
   onChange: (v: boolean) => void;
 }) {
-  return (
-    <div className={`rounded-xl border p-4 flex items-start gap-4 transition-all ${checked ? "border-primary bg-primary/5" : "border-border"}`}>
-      <div className={`w-10 h-10 shrink-0 rounded-lg grid place-items-center ${checked ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}>
-        {icon}
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center justify-between gap-3">
-          <div className="font-semibold">{title}</div>
-          <Switch checked={checked} onCheckedChange={onChange} />
-        </div>
-        <p className="text-xs text-muted-foreground mt-1">{description}</p>
-      </div>
-    </div>
-  );
+  return <ToggleRow icon={icon} title={title} subtitle={description} checked={checked} onChange={onChange} />;
 }
 
 function FeatureGroup({
@@ -658,19 +569,7 @@ function FeatureGroup({
         {keys.map((k) => {
           const checked = !!state[k];
           return (
-            <label
-              key={k}
-              className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
-                checked ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"
-              }`}
-            >
-              <Checkbox
-                checked={checked}
-                onCheckedChange={(v) => setState({ ...state, [k]: !!v })}
-                className="mt-0.5"
-              />
-              <span className="text-sm leading-snug">{FEATURE_LABELS[k]}</span>
-            </label>
+            <CheckCard key={k} checked={checked} onToggle={() => setState({ ...state, [k]: !(checked) })} label={FEATURE_LABELS[k]} />
           );
         })}
       </div>
