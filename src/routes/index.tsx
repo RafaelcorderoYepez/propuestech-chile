@@ -1,5 +1,5 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CheckCard, OptionPicker, PALETTE_CUSTOM_LABEL, PALETTE_PRESETS, SurveyHeader, SurveyHero, SurveyStepper, ToggleRow, headerButtonClass, heroSubtitle } from "@/components/survey-kit";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { CheckCard, OptionPicker, PALETTE_CUSTOM_LABEL, PALETTE_PRESETS, SurveyHeader, SurveyHero, SurveyStepper, ToggleRow, heroSubtitle } from "@/components/survey-kit";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -236,11 +236,6 @@ function WizardPage() {
         icon={<Sparkles className="size-5" />}
         title="Consultoría Tecnológica"
         subtitle="Para Contadores en Chile"
-        right={
-          <Button asChild variant="outline" size="sm" className={headerButtonClass}>
-            <Link to="/auth">Admin</Link>
-          </Button>
-        }
       />
 
       <main className="max-w-3xl mx-auto px-4 py-8 md:py-12">
