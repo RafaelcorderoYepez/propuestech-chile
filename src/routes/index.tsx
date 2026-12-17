@@ -235,7 +235,7 @@ function WizardPage() {
 
   if (done) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-background via-accent/30 to-background">
+      <div className="surface-grid min-h-screen bg-background">
         <Toaster />
         <SurveyHeader
           icon={<Sparkles className="size-5" />}
@@ -260,7 +260,7 @@ function WizardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-accent/30 to-background">
+    <div className="surface-grid min-h-screen bg-background">
       <Toaster />
       <SurveyHeader
         icon={<Sparkles className="size-5" />}
