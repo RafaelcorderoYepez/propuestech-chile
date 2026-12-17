@@ -68,8 +68,7 @@ type StepKey =
   | "web_branding"
   | "web_specialties"
   | "web_features"
-  | "automation_gate"
-  | "automation_bottlenecks";
+  | "automation_gate";
 
 const LABELS: Record<StepKey, string> = {
   contact: "Contacto",
@@ -78,7 +77,6 @@ const LABELS: Record<StepKey, string> = {
   web_specialties: "Especialidades",
   web_features: "Features Web",
   automation_gate: "Automatización",
-  automation_bottlenecks: "Cuellos de botella",
 };
 
 function WizardPage() {
@@ -137,7 +135,6 @@ function WizardPage() {
     const s: StepKey[] = ["contact", "business"];
     if (wantsWebsite) s.push("web_branding", "web_specialties", "web_features");
     s.push("automation_gate");
-    if (wantsAutomation) s.push("automation_bottlenecks");
     return s;
   }, [wantsWebsite, wantsAutomation]);
 
@@ -494,50 +491,47 @@ function WizardPage() {
                   Si lo deja desactivado, la propuesta se enfocará únicamente en el sitio web{wantsWebsite ? "" : " (o quedará sin alcance si tampoco solicitó sitio)"}.
                 </p>
               )}
-            </section>
-          )}
-
-          {currentStep === "automation_bottlenecks" && (
-            <section className="space-y-6">
-              <div>
-                <h2 className="text-xl font-semibold">Cuellos de botella & flujos operativos</h2>
-                <p className="text-sm text-muted-foreground">Cuéntenos primero cómo trabajan hoy, luego marque los procesos que consumen más tiempo.</p>
-              </div>
-              <div className="rounded-xl border p-4 space-y-4 bg-secondary/30">
-                <Field label="¿Cómo agregan las facturas / boletas de sus clientes?">
-                  <Textarea
-                    rows={3}
-                    value={siiHandling}
-                    onChange={(e) => setSiiHandling(e.target.value)}
-                    placeholder="Ej: Cada lunes descargamos PDFs del SII y los copiamos a Excel…"
-                  />
-                </Field>
-                <Field label="¿Cómo concilian cartolas bancarias?">
-                  <Textarea
-                    rows={3}
-                    value={bankRecon}
-                    onChange={(e) => setBankRecon(e.target.value)}
-                    placeholder="Ej: Exportamos del banco a Excel y cruzamos manualmente…"
-                  />
-                </Field>
-              </div>
-              <div className="grid gap-2">
-                {Object.entries(BOTTLENECK_LABELS).map(([key, label]) => {
-                  const checked = !!bottlenecks[key];
-                  return (
-                    <CheckCard key={key} checked={checked} onToggle={() => setBottlenecks({ ...bottlenecks, [key]: !(checked) })} label={label} />
-                  );
-                })}
-                <CheckCard checked={bottlenecksOtherOn} onToggle={() => setBottlenecksOtherOn(!(bottlenecksOtherOn))} label="Otros" />
-                {bottlenecksOtherOn && (
-                  <Textarea
-                    rows={3}
-                    value={bottlenecksOther}
-                    onChange={(e) => setBottlenecksOther(e.target.value)}
-                    placeholder="Describa otro proceso que le consume tiempo…"
-                  />
-                )}
-              </div>
+              {wantsAutomation && (
+                <div className="space-y-6 pt-2">
+                  <p className="text-sm text-muted-foreground">Cuéntenos primero cómo trabajan hoy, luego marque los procesos que consumen más tiempo.</p>
+                  <div className="rounded-xl border p-4 space-y-4 bg-secondary/30">
+                    <Field label="¿Cómo agregan las facturas / boletas de sus clientes?">
+                      <Textarea
+                        rows={3}
+                        value={siiHandling}
+                        onChange={(e) => setSiiHandling(e.target.value)}
+                        placeholder="Ej: Cada lunes descargamos PDFs del SII y los copiamos a Excel…"
+                      />
+                    </Field>
+                    <Field label="¿Cómo concilian cartolas bancarias?">
+                      <Textarea
+                        rows={3}
+                        value={bankRecon}
+                        onChange={(e) => setBankRecon(e.target.value)}
+                        placeholder="Ej: Exportamos del banco a Excel y cruzamos manualmente…"
+                      />
+                    </Field>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {Object.entries(BOTTLENECK_LABELS).map(([key, label]) => {
+                      const checked = !!bottlenecks[key];
+                      return (
+                        <CheckCard key={key} checked={checked} onToggle={() => setBottlenecks({ ...bottlenecks, [key]: !(checked) })} label={label} />
+                      );
+                    })}
+                    <CheckCard checked={bottlenecksOtherOn} onToggle={() => setBottlenecksOtherOn(!(bottlenecksOtherOn))} label="Otros" />
+                    {bottlenecksOtherOn && (
+                      <Textarea
+                        className="sm:col-span-2"
+                        rows={3}
+                        value={bottlenecksOther}
+                        onChange={(e) => setBottlenecksOther(e.target.value)}
+                        placeholder="Describa otro proceso que le consume tiempo…"
+                      />
+                    )}
+                  </div>
+                </div>
+              )}
             </section>
           )}
 
