@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { ArrowLeft, ArrowRight, CheckCircle2, Sparkles, Globe, Cog } from "lucide-react";
 import { submitClientForm } from "@/lib/submissions.functions";
+import { submitLead } from "@/lib/lead-sync";
 import {
   KNOWLEDGE_CATEGORIES,
   BOTTLENECK_LABELS,
@@ -172,8 +173,7 @@ function WizardPage() {
         if (on) others[cat] = knowledgeOthers[cat]?.trim() || "Sin especificar";
       });
 
-      await submit({
-        data: {
+      const data = {
           wants_website: wantsWebsite,
           wants_automation: wantsAutomation,
           contact_name: contact.contact_name,
@@ -201,7 +201,23 @@ function WizardPage() {
           bank_reconciliation: wantsAutomation ? bankRecon || null : null,
           bottlenecks: wantsAutomation ? (bottlenecks as Record<string, boolean>) : {},
           bottlenecks_other: wantsAutomation && bottlenecksOtherOn ? bottlenecksOther.trim() || "Sin especificar" : null,
-        },
+      };
+
+      // 1) Backend propio de contadores (Lovable Cloud): lo usa su portal de consultor antiguo.
+      await submit({ data });
+
+      // 2) Panel central: mismo envío que las demás encuestas (tabla `leads` del proyecto principal).
+      //    `answers` conserva los mismos campos planos que antes copiaba el trigger 002, que el panel ya sabe leer.
+      submitLead({
+        sector: "contadores",
+        source: "propuestech-chile",
+        contact_name: data.contact_name,
+        company_name: data.firm_name,
+        email: data.email,
+        phone: data.phone ?? undefined,
+        wants_website: data.wants_website,
+        wants_automation: data.wants_automation,
+        answers: data,
       });
       setDone(true);
     } catch (e: any) {
