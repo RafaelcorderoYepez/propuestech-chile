@@ -154,10 +154,14 @@ function WizardPage() {
       }
     }
     if (currentStep === "business") {
-      if (!business.firm_name) {
-        toast.error("Ingrese el nombre de la empresa / firma.");
+      if (!business.firm_name.trim()) {
+        toast.error("Ingrese el nombre del estudio contable.");
         return;
       }
+    }
+    if (currentStep === "web_branding" && website.has_domain === "yes" && !website.domain_name.trim()) {
+      toast.error("Indique el dominio actual.");
+      return;
     }
     setStepIdx((i) => Math.min(steps.length - 1, i + 1));
   }
