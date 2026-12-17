@@ -148,8 +148,8 @@ function WizardPage() {
 
   function next() {
     if (currentStep === "contact") {
-      if (!contact.contact_name || !contact.email) {
-        toast.error("Complete nombre y email de contacto.");
+      if (!contact.contact_name.trim() || !/\S+@\S+\.\S+/.test(contact.email)) {
+        toast.error("Complete el nombre y un email de contacto válido.");
         return;
       }
     }
