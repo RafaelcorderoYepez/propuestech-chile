@@ -121,6 +121,10 @@ function WizardPage() {
   const [features, setFeatures] = useState<Features>({});
   const [featuresOtherOn, setFeaturesOtherOn] = useState(false);
   const [featuresOther, setFeaturesOther] = useState("");
+  const [paymentOtherOn, setPaymentOtherOn] = useState(false);
+  const [paymentOther, setPaymentOther] = useState("");
+  const [aiOtherOn, setAiOtherOn] = useState(false);
+  const [aiOther, setAiOther] = useState("");
 
   // Automation
   const [siiHandling, setSiiHandling] = useState("");
@@ -199,6 +203,9 @@ function WizardPage() {
           knowledge_other: null,
           features: wantsWebsite ? (features as Record<string, boolean>) : {},
           features_other: wantsWebsite && featuresOtherOn ? featuresOther.trim() || "Sin especificar" : null,
+          // Solo viajan a `answers` del panel central (submissions no tiene estas columnas y el validador las descarta).
+          payment_other: wantsWebsite && paymentOtherOn ? paymentOther.trim() || "Sin especificar" : null,
+          ai_other: wantsWebsite && aiOtherOn ? aiOther.trim() || "Sin especificar" : null,
           sii_invoice_handling: wantsAutomation ? siiHandling || null : null,
           bank_reconciliation: wantsAutomation ? bankRecon || null : null,
           bottlenecks: wantsAutomation ? (bottlenecks as Record<string, boolean>) : {},
@@ -409,7 +416,7 @@ function WizardPage() {
               {KNOWLEDGE_CATEGORIES.map((cat) => (
                 <div key={cat.key} className="rounded-xl border p-4">
                   <h3 className="font-semibold text-sm mb-3 text-primary">{cat.label}</h3>
-                  <div className="grid gap-2">
+                  <div className="grid gap-2 sm:grid-cols-2">
                     {Object.entries(cat.options).map(([optKey, label]) => {
                       const key = `${cat.key}__${optKey}`;
                       const checked = !!knowledge[key];
@@ -420,6 +427,7 @@ function WizardPage() {
                     <CheckCard checked={!!knowledgeOthersOn[cat.key]} onToggle={() => setKnowledgeOthersOn({ ...knowledgeOthersOn, [cat.key]: !(!!knowledgeOthersOn[cat.key]) })} label="Otros" />
                     {knowledgeOthersOn[cat.key] && (
                       <Textarea
+                        className="sm:col-span-2"
                         rows={2}
                         placeholder={`Especifique otras áreas de ${cat.label.toLowerCase()}…`}
                         value={knowledgeOthers[cat.key] || ""}
@@ -446,6 +454,7 @@ function WizardPage() {
                 keys={["booking", "portal", "fee_calc", "tax_calc", "newsletter"]}
                 state={features}
                 setState={setFeatures}
+                other={{ on: featuresOtherOn, setOn: setFeaturesOtherOn, text: featuresOther, setText: setFeaturesOther, placeholder: "Describa otros add-ons o integraciones…" }}
               />
               <FeatureGroup
                 title="Pasarela de pagos principal (se cobra una sola)"
@@ -453,22 +462,15 @@ function WizardPage() {
                 state={features}
                 setState={setFeatures}
                 hint="Se implementa una integración productiva; las demás quedan documentadas como fallback."
+                other={{ on: paymentOtherOn, setOn: setPaymentOtherOn, text: paymentOther, setText: setPaymentOther, placeholder: "Indique qué otra pasarela de pagos necesita…" }}
               />
               <FeatureGroup
                 title="Módulos de IA"
                 keys={AI_FEATURE_KEYS}
                 state={features}
                 setState={setFeatures}
+                other={{ on: aiOtherOn, setOn: setAiOtherOn, text: aiOther, setText: setAiOther, placeholder: "Describa qué otro módulo de IA necesita…" }}
               />
-              <CheckCard checked={featuresOtherOn} onToggle={() => setFeaturesOtherOn(!(featuresOtherOn))} label="Otros requerimientos" />
-              {featuresOtherOn && (
-                <Textarea
-                  rows={3}
-                  value={featuresOther}
-                  onChange={(e) => setFeaturesOther(e.target.value)}
-                  placeholder="Describa otras integraciones o features…"
-                />
-              )}
             </section>
           )}
 
@@ -583,13 +585,14 @@ function ScopeToggle({
 }
 
 function FeatureGroup({
-  title, keys, state, setState, hint,
+  title, keys, state, setState, hint, other,
 }: {
   title: string;
   keys: string[];
   state: Features;
   setState: (v: Features) => void;
   hint?: string;
+  other?: { on: boolean; setOn: (v: boolean) => void; text: string; setText: (v: string) => void; placeholder: string };
 }) {
   return (
     <div className="space-y-2">
@@ -597,13 +600,23 @@ function FeatureGroup({
         <h3 className="text-sm font-semibold text-primary">{title}</h3>
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       </div>
-      <div className="grid gap-2">
+      <div className="grid gap-2 sm:grid-cols-2">
         {keys.map((k) => {
           const checked = !!state[k];
           return (
             <CheckCard key={k} checked={checked} onToggle={() => setState({ ...state, [k]: !(checked) })} label={FEATURE_LABELS[k]} />
           );
         })}
+        {other && <CheckCard checked={other.on} onToggle={() => other.setOn(!other.on)} label="Otros" />}
+        {other?.on && (
+          <Textarea
+            className="sm:col-span-2"
+            rows={2}
+            value={other.text}
+            onChange={(e) => other.setText(e.target.value)}
+            placeholder={other.placeholder}
+          />
+        )}
       </div>
     </div>
   );
