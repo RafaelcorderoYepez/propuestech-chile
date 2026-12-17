@@ -159,6 +159,10 @@ function WizardPage() {
         return;
       }
     }
+    if (currentStep === "web_branding" && !website.brand_tone) {
+      toast.error("Seleccione el tono de marca.");
+      return;
+    }
     if (currentStep === "web_branding" && website.has_domain === "yes" && !website.domain_name.trim()) {
       toast.error("Indique el dominio actual.");
       return;
