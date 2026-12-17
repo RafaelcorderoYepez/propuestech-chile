@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { CheckCard, OptionPicker, PALETTE_CUSTOM_LABEL, PALETTE_PRESETS, SurveyHeader, SurveyHero, SurveyStepper, ToggleRow, heroSubtitle } from "@/components/survey-kit";
 import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
@@ -82,7 +82,6 @@ const LABELS: Record<StepKey, string> = {
 };
 
 function WizardPage() {
-  const navigate = useNavigate();
   const submit = useServerFn(submitClientForm);
   const [stepIdx, setStepIdx] = useState(0);
   const [done, setDone] = useState(false);
@@ -97,6 +96,7 @@ function WizardPage() {
   // Business
   const [business, setBusiness] = useState({
     firm_name: "",
+    razon_social: "",
     value_proposition: "",
     office_address: "",
     business_phone: "",
@@ -180,6 +180,8 @@ function WizardPage() {
           email: contact.email,
           phone: contact.phone || null,
           firm_name: business.firm_name,
+          // Solo viaja a `answers` del panel central: la tabla `submissions` (Cloud) no tiene esta columna y el validador la descarta.
+          razon_social: business.razon_social.trim() || null,
           value_proposition: business.value_proposition || null,
           office_address: business.office_address || null,
           business_phone: business.business_phone || null,
@@ -229,18 +231,26 @@ function WizardPage() {
 
   if (done) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4 bg-gradient-to-br from-background via-accent/30 to-background">
+      <div className="min-h-screen bg-gradient-to-br from-background via-accent/30 to-background">
         <Toaster />
-        <Card className="max-w-lg w-full p-10 text-center">
-          <div className="mx-auto w-16 h-16 rounded-full bg-success/15 text-success grid place-items-center mb-6">
-            <CheckCircle2 className="w-8 h-8" />
+        <SurveyHeader
+          icon={<Sparkles className="size-5" />}
+          title="Consultoría Tecnológica"
+          subtitle="Para Contadores en Chile"
+        />
+        <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+          <div className="rounded-xl border border-border bg-card p-8 text-center shadow-sm">
+            <CheckCircle2 className="mx-auto h-12 w-12 text-success" />
+            <h2 className="mt-4 text-xl font-semibold text-foreground">Diagnóstico recibido</h2>
+            <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+              Gracias, {contact.contact_name}. Prepararemos el diagnóstico tecnológico de{" "}
+              {business.firm_name || "su estudio"} y le enviaremos la propuesta a {contact.email} en 48 horas hábiles.
+            </p>
+            <Button className="mt-6" onClick={() => window.location.reload()}>
+              Volver
+            </Button>
           </div>
-          <h1 className="text-2xl font-bold mb-3">¡Diagnóstico recibido!</h1>
-          <p className="text-muted-foreground mb-6">
-            Hemos recibido su solicitud. Un consultor revisará sus respuestas y le enviará una propuesta personalizada por email en las próximas 48 horas hábiles.
-          </p>
-          <Button onClick={() => navigate({ to: "/" })} variant="outline">Enviar otra solicitud</Button>
-        </Card>
+        </main>
       </div>
     );
   }
@@ -293,16 +303,31 @@ function WizardPage() {
                 <p className="text-sm text-muted-foreground">Nos ayudan a construir el perfil de marca y el alcance del proyecto.</p>
               </div>
               <div className="grid md:grid-cols-2 gap-4">
-                <Field label="Nombre de la empresa / firma *">
-                  <Input value={business.firm_name} onChange={(e) => setBusiness({ ...business, firm_name: e.target.value })} />
+                <Field label="Nombre del estudio contable *">
+                  <Input
+                    value={business.firm_name}
+                    onChange={(e) => setBusiness({ ...business, firm_name: e.target.value })}
+                    placeholder="Estudio Contable Providencia"
+                  />
                 </Field>
-                <Field label="Dirección de la oficina">
-                  <Input value={business.office_address} onChange={(e) => setBusiness({ ...business, office_address: e.target.value })} />
+                <Field label="Razón social">
+                  <Input
+                    value={business.razon_social}
+                    onChange={(e) => setBusiness({ ...business, razon_social: e.target.value })}
+                    placeholder="Estudio Contable Providencia SpA"
+                  />
                 </Field>
-                <Field label="Teléfono de la empresa">
-                  <Input value={business.business_phone} onChange={(e) => setBusiness({ ...business, business_phone: e.target.value })} placeholder="+56 2 ..." />
+                <Field label="Dirección">
+                  <Input
+                    value={business.office_address}
+                    onChange={(e) => setBusiness({ ...business, office_address: e.target.value })}
+                    placeholder="Av. Providencia 1234, Santiago"
+                  />
                 </Field>
-                <Field label="Horario de trabajo / atención">
+                <Field label="Teléfono empresa">
+                  <Input value={business.business_phone} onChange={(e) => setBusiness({ ...business, business_phone: e.target.value })} placeholder="+56 2 2345 6789" />
+                </Field>
+                <Field label="Horario de atención">
                   <Input value={business.business_hours} onChange={(e) => setBusiness({ ...business, business_hours: e.target.value })} placeholder="L-V 9:00–18:00" />
                 </Field>
               </div>
