@@ -159,8 +159,16 @@ function WizardPage() {
         return;
       }
     }
+    if (currentStep === "business" && audience.length === 0) {
+      toast.error("Seleccione al menos un público objetivo.");
+      return;
+    }
     if (currentStep === "web_branding" && !website.brand_tone) {
       toast.error("Seleccione el tono de marca.");
+      return;
+    }
+    if (currentStep === "web_branding" && !website.color_preferences.trim()) {
+      toast.error("Elija una paleta de colores o escriba su combinación.");
       return;
     }
     if (currentStep === "web_branding" && website.has_domain === "yes" && !website.domain_name.trim()) {
